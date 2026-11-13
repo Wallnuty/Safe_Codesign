@@ -35,3 +35,9 @@ Sources:
 - [Co-design of Embodied Neural Intelligence via Constrained Evolution](https://arxiv.org/pdf/2205.10688)
 - [Not Only Rewards But Also Constraints: Applications on Legged Robot Locomotion](https://arxiv.org/html/2308.12517v2)
 - [N-LIMB: Neural Limb Optimization for Efficient Morphological Design](https://arxiv.org/pdf/2207.11773)
+
+
+
+The novelty gap	"Co-design is not free", humanoid fall-recovery, GLAMDRING, constrained evolution	The only prior work that puts safety or constraints into co-design. They back the "nobody has done this" claim, and the last one shares our "constrained co-design" wording.
+
+Look back at two constraints in both inner and outer loop, does it really make sense? are both neccessary?

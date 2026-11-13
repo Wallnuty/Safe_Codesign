@@ -198,3 +198,8 @@ cluster/vast/.instance
 cluster/vast/.instance.*
 
 renders/
+
+# The Wits AI declaration (signature, student number) and the paper build that
+# embeds it never go into git: build locally (main.tex appends it when present).
+paper/gecco_draft/ai_declaration/
+paper/gecco_draft/main.pdf

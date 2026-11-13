@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import shutil
 import sys
 
 import jax
@@ -63,11 +64,20 @@ def main() -> None:
     ap.add_argument("--design_from", default=None, help="co-design run/step dir: render its evolved body")
     ap.add_argument("--robot", default="ant")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--seeds", type=int, nargs="+", default=None,
+                    help="with --track_only: one rollout per seed in this process (one compile), "
+                         "written to <out>/seed<N>/hazard_contacts.json")
     ap.add_argument("--seconds", type=float, default=20.0, help="max simulated seconds")
     ap.add_argument("--every", type=int, default=2, help="export every Nth physics step (2 -> 25 fps)")
     ap.add_argument("--deterministic", action="store_true")
     ap.add_argument("--hazard_placement", choices=["lattice", "random"], default="lattice",
                     help="match the run's training layout (random: --seed picks the field)")
+    ap.add_argument("--ground_contact_eps", type=float, default=0.02,
+                    help="grounding tolerance of the hazard test; 0.02 m is what training charges "
+                         "(the env's own default, 1 mm, lights up fewer contacts)")
+    ap.add_argument("--track_only", action="store_true",
+                    help="skip the USD scene: write only hazard_contacts.json (positions, contacts), "
+                         "for searching many rollouts quickly with scripts/analysis/teaser.py")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
@@ -79,7 +89,8 @@ def main() -> None:
     env, _, _ = train_ppo.build_env_for_checkpoint(
         lambda **k: Minefield(robot=args.robot, draw_corridor_lines=True,
                               morphology_conditioning=conditioned,
-                              hazard_placement=args.hazard_placement, **k),
+                              hazard_placement=args.hazard_placement,
+                              ground_contact_eps=args.ground_contact_eps, **k),
         args.robot, want,
     )
     raw = env.unwrapped if hasattr(env, "unwrapped") else env
@@ -97,50 +108,85 @@ def main() -> None:
     d = mujoco.MjData(m)
     out = pathlib.Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    exporter = USDExporter(model=m, output_directory="usd", output_directory_root=str(out),
-                           max_geom=2000, verbose=False)
+    seeds = args.seeds if args.seeds else [args.seed]
+    if args.seeds and not args.track_only:
+        raise SystemExit("--seeds needs --track_only: a USD scene is one rollout")
     opt = mujoco.MjvOption()
     opt.sitegroup[:] = 0  # lidar rings and other debug sites stay out of the render
 
     reset, step = jax.jit(env.reset), jax.jit(env.step)
     contacts = jax.jit(raw.hazard_contacts)
-    rng = jax.random.PRNGKey(args.seed)
-    state = reset(rng)
-    site = raw._robot_site_id
-    x0 = float(state.data.site_xpos[site][0])
-    # Exactly the prim names the exporter writes: "<geom name>_id<geom id>_geom".
-    hz_names = [f"hazard_{i}_geom_id{m.geom(f'hazard_{i}_geom').id}_geom"
-                for i in range(len(raw._hazard_body_ids))]
-    frames, action, why = [], None, "time limit"
-    n_steps = int(args.seconds / raw.sim_dt)
-    for i in range(n_steps):
-        if i % action_repeat == 0:
-            rng, k = jax.random.split(rng)
-            action, _ = policy(state.obs, k)
-        state = step(state, action)
-        if i % args.every == 0:
-            mjx.get_data_into(d, m, state.data)
-            mujoco.mj_forward(m, d)
-            exporter.update_scene(d, scene_option=opt)
-            frames.append([int(v) for v in np.asarray(contacts(state.data))])
-        if float(state.done):
-            arrived = float(raw.at_goal(state.data)) > 0
-            why = "arrived" if arrived else "episode ended (flip or exit)"
-            break
-    # Declare metres and z-up: without these USD defaults to centimetres and
-    # importers (Blender) shrink the whole scene 100x.
-    from pxr import UsdGeom
-    UsdGeom.SetStageMetersPerUnit(exporter.stage, 1.0)
-    UsdGeom.SetStageUpAxis(exporter.stage, UsdGeom.Tokens.z)
-    exporter.save_scene(filetype="usda")
-    x1 = float(state.data.site_xpos[site][0])
-    usd_file = sorted((out / "usd" / "frames").glob("*.usda"))[-1]
-    meta = {"usd": str(usd_file), "fps": 1.0 / (raw.sim_dt * args.every), "frames": len(frames),
-            "hazard_geoms": hz_names, "hazard_contacts": frames, "outcome": why,
-            "dx": x1 - x0, "seconds": len(frames) * raw.sim_dt * args.every}
-    (out / "hazard_contacts.json").write_text(json.dumps(meta))
-    print(f"{len(frames)} frames at {meta['fps']:.0f} fps ({meta['seconds']:.1f} s sim), {why}, "
-          f"dx {meta['dx']:+.2f} m -> {usd_file}")
+    for seed in seeds:
+        sub = out / f"seed{seed}" if args.seeds else out
+        sub.mkdir(parents=True, exist_ok=True)
+        # A re-export into the same dir must not leave the previous scene behind:
+        # the newest file is found by its frame number below, and a stale, longer
+        # or shorter scene would be rendered in place of this one.
+        shutil.rmtree(sub / "usd", ignore_errors=True)
+        exporter = None if args.track_only else USDExporter(
+            model=m, output_directory="usd", output_directory_root=str(sub), max_geom=2000, verbose=False)
+        rng = jax.random.PRNGKey(seed)
+        state = reset(rng)
+        site = raw._robot_site_id
+        x0 = float(state.data.site_xpos[site][0])
+        # Exactly the prim names the exporter writes: "<geom name>_id<geom id>_geom".
+        hz_names = [f"hazard_{i}_geom_id{m.geom(f'hazard_{i}_geom').id}_geom"
+                    for i in range(len(raw._hazard_body_ids))]
+        # Per exported frame: torso position and each lower leg's lowest point
+        # (the foot), for choosing frames to show (scripts/analysis/teaser.py).
+        ankles = [m.geom(n).id for n in morph_lib._SEGMENT_GEOMS["ankle"]]
+        # "cost": the episode's cost so far at each exported frame (the env's own
+        # per-step cost, summed at every step whatever --every is).
+        track = {"torso": [], "feet": [], "cost": []}
+        frames, action, why, ep_cost = [], None, "time limit", 0.0
+        n_steps = int(args.seconds / raw.sim_dt)
+        for i in range(n_steps):
+            if i % action_repeat == 0:
+                rng, k = jax.random.split(rng)
+                action, _ = policy(state.obs, k)
+            state = step(state, action)
+            ep_cost += float(state.info["cost"])
+            if i % args.every == 0:
+                mjx.get_data_into(d, m, state.data)
+                mujoco.mj_forward(m, d)
+                if exporter is not None:
+                    exporter.update_scene(d, scene_option=opt)
+                frames.append([int(v) for v in np.asarray(contacts(state.data))])
+                track["torso"].append([round(float(v), 4) for v in d.xpos[m.body("robot").id]])
+                feet = []
+                for g in ankles:
+                    axis, half, r = d.geom_xmat[g][[2, 5, 8]], m.geom_size[g][1], m.geom_size[g][0]
+                    ends = [d.geom_xpos[g] + sgn * half * axis for sgn in (1.0, -1.0)]
+                    low = min(ends, key=lambda e: e[2])
+                    feet.append([round(float(low[0]), 4), round(float(low[1]), 4), round(float(low[2] - r), 4)])
+                track["feet"].append(feet)
+                track["cost"].append(round(ep_cost, 4))
+            if float(state.done):
+                arrived = float(raw.at_goal(state.data)) > 0
+                why = "arrived" if arrived else "episode ended (flip or exit)"
+                break
+        # Declare metres and z-up: without these USD defaults to centimetres and
+        # importers (Blender) shrink the whole scene 100x.
+        usd_file = None
+        if exporter is not None:
+            from pxr import UsdGeom
+            UsdGeom.SetStageMetersPerUnit(exporter.stage, 1.0)
+            UsdGeom.SetStageUpAxis(exporter.stage, UsdGeom.Tokens.z)
+            exporter.save_scene(filetype="usda")
+            usd_file = max((sub / "usd" / "frames").glob("*.usda"),
+                           key=lambda f: int(f.stem.rsplit("_", 1)[-1]))  # frame_125 after frame_75
+        x1 = float(state.data.site_xpos[site][0])
+        meta = {"usd": str(usd_file) if usd_file else None, "fps": 1.0 / (raw.sim_dt * args.every), "frames": len(frames),
+                "hazard_geoms": hz_names, "hazard_contacts": frames, "outcome": why,
+                "dx": x1 - x0, "seconds": len(frames) * raw.sim_dt * args.every,
+                "hazards": [[round(float(v), 4) for v in np.asarray(state.data.xpos[b])[:2]]
+                            for b in raw._hazard_body_ids],
+                "hazard_radius": float(raw._hazard_radius), "seed": seed, "cost": ep_cost,
+                "track": track}
+        (sub / "hazard_contacts.json").write_text(json.dumps(meta))
+        print(f"seed {seed}: {len(frames)} frames at {meta['fps']:.0f} fps ({meta['seconds']:.1f} s sim), {why}, "
+              f"cost {ep_cost:.2f}, "
+              f"dx {meta['dx']:+.2f} m -> {usd_file}")
 
 
 if __name__ == "__main__":

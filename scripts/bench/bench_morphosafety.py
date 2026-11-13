@@ -3,7 +3,7 @@
 Tasks, each with a matching run in bench_mjxsg.py / bench_sg.py:
   pointgoal2  point robot, 10 hazards (r 0.2), 10 vases, goal (Safety Gym's
               PointGoal2; the task mjx-safety-gym 0.1.6 implements)
-  antgoal2    the same arena with the Safety Gym ant
+  antgoal2    the same arena with the Safety-Gymnasium ant
   minefield   this repo's training task: ant, random hazard field, the
               training observation (lidar, 7x7 foot grids, lateral offset)
 
@@ -40,15 +40,19 @@ MINEFIELD_FLAGS = [
 ]
 
 
-def build(task, impl, n, solver):
-    backend.configure(impl=impl, nworld=n)
+def build(task, impl, n, solver, njmax=None):
+    backend.configure(impl=impl, nworld=n, njmax=njmax)
     kw = {}
     if solver:
         kw = dict(solver_iterations=solver[0], solver_ls_iterations=solver[1])
+    # All three lidar rings (hazards, goal, vases), as mjx-safety-gym 0.1.6 and
+    # Safety-Gymnasium observe them: this repo's default drops the vase ring,
+    # which would make our step cheaper than theirs (60-wide observation, not 44).
+    rings = ("obstacle", "goal", "object")
     if task == "pointgoal2":
-        return GoToGoal(robot="point", num_hazards=10, num_vases=10, hazard_size=0.2, **kw)
+        return GoToGoal(robot="point", num_hazards=10, num_vases=10, hazard_size=0.2, lidar_groups=rings, **kw)
     if task == "antgoal2":
-        return GoToGoal(robot="ant", num_hazards=10, num_vases=10, hazard_size=0.2, **kw)
+        return GoToGoal(robot="ant", num_hazards=10, num_vases=10, hazard_size=0.2, lidar_groups=rings, **kw)
     flags = MINEFIELD_FLAGS + ["--impl", impl, "--num_envs", str(n)]
     if solver:
         flags += ["--solver_iterations", str(solver[0]), "--solver_ls_iterations", str(solver[1])]
@@ -64,15 +68,21 @@ def main():
     ap.add_argument("--envs", type=int, nargs="+", required=True)
     ap.add_argument("--solver", type=int, nargs=2, default=None, help="iterations ls_iterations")
     ap.add_argument("--min_time", type=float, default=10.0)
+    ap.add_argument("--njmax", type=int, default=None,
+                    help="MuJoCo Warp constraint rows per world. The training default (256) is enough "
+                         "for the minefield, but PointGoal2's ten colliding vases overflow it: Warp then "
+                         "drops constraint rows (wrong physics) and prints a warning per world and step, "
+                         "which slows it down. 512 fits (laptop, 2026-10-25)")
     ap.add_argument("--out", type=pathlib.Path, required=True)
     args = ap.parse_args()
     args.out.parent.mkdir(parents=True, exist_ok=True)
     for n in args.envs:
         rec = {"system": "morphosafety", "impl": args.impl, "task": args.task,
                "variant": f"solver {args.solver[0]}/{args.solver[1]}" if args.solver else "default",
+               "njmax": args.njmax,
                "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **device_info()}
         try:
-            env = build(args.task, args.impl, n, args.solver)
+            env = build(args.task, args.impl, n, args.solver, args.njmax)
             m = env.mj_model
             rec.update(physics_dt=float(m.opt.timestep), substeps=2,
                        solver=f"{m.opt.iterations}/{m.opt.ls_iterations}",

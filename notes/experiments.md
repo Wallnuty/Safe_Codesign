@@ -12,11 +12,7 @@ All on the random minefield, budget 2, 3 seeds each:
 | Unconstrained body retrained with the constraint | is evolving under the constraint better than adding safety afterwards? |
 | Simulator benchmark | MorphoSafety vs mjx-safety-gym vs Safety-Gymnasium, same tasks and physics |
 
-So far only partial runs exist, pulled to `checkpoints/vast/`:
-- the first halves of three feasibility-first co-design runs (`cd_ff_s0`, `cd_ff_s1`, `cd_ff_s2`)
-- the first halves of two unconstrained co-design runs (`cd_unc_s0`, `cd_unc_s2`)
-
-The rest never ran because the Vast credit ran out.
+Everything except the simulator benchmark finished on the cluster on 2026-10-22. The tables and figures are in `paper/results/` and in the paper's Results section, and the evaluation JSONs are in `logs/cluster_results/eval/`. The checkpoints stay on the cluster until you pull them (below). The half-finished copies in `checkpoints/vast/` are out of date.
 
 All commands below run from `~/MorphologyResearch/MorphoSafety`. Let `PY=~/miniconda3/envs/mjx-warp/bin/python`.
 
@@ -41,16 +37,29 @@ JAX_PLATFORMS=cpu $PY main.py --robot ant --task laserweb --web_style ant --web_
   --num_beams 16 --checkpoint checkpoints/antweb_v10C_n16
 ```
 
-**Random minefield, nominal ant.** No single-body random-field run exists yet. This policy was trained on the lattice and is shown on random fields:
+**Random minefield results.** First pull the newest checkpoint of each run from the cluster (~230 MB):
 ```
-JAX_PLATFORMS=cpu $PY main.py --robot ant --task minefield --hazard_placement random \
-  --checkpoint checkpoints/vast/ant_minefield_final_eps2_b0_250M
+eval "$(ssh-agent -s)" && ssh-add ~/.ssh/id_ed25519
+bash cluster/pull_checkpoints.sh
 ```
 
-**Random minefield, evolved body** (the current mode of a co-design run; change `cd_ff_s1` to see another run):
+One command per row of the results table, for seed 0 (change `_s0` to `_s1` or `_s2` for the others). Co-design runs need `--design_from` to show their evolved body. Retrained runs load theirs from `fixed_body.npz` by themselves.
 ```
-JAX_PLATFORMS=cpu $PY main.py --robot ant --task minefield --hazard_placement random \
-  --design_from checkpoints/vast/cd_ff_s1 --checkpoint checkpoints/vast/cd_ff_s1
+F="--robot ant --task minefield --hazard_placement random"
+# Nominal body
+JAX_PLATFORMS=cpu $PY main.py $F --checkpoint checkpoints/cluster/nom_s0
+# Co-design, speed ranking
+JAX_PLATFORMS=cpu $PY main.py $F --design_from checkpoints/cluster/cd_speed_s0 --checkpoint checkpoints/cluster/cd_speed_s0
+# Co-design, feasibility first
+JAX_PLATFORMS=cpu $PY main.py $F --design_from checkpoints/cluster/cd_ff_s0 --checkpoint checkpoints/cluster/cd_ff_s0
+# Speed-ranked body, retrained
+JAX_PLATFORMS=cpu $PY main.py $F --checkpoint checkpoints/cluster/fx_cd_speed_s0
+# Feasibility-first body, retrained
+JAX_PLATFORMS=cpu $PY main.py $F --checkpoint checkpoints/cluster/fx_cd_ff_s0
+# Unconstrained co-design
+JAX_PLATFORMS=cpu $PY main.py $F --design_from checkpoints/cluster/cd_unc_s0 --checkpoint checkpoints/cluster/cd_unc_s0
+# Unconstrained body + constraint
+JAX_PLATFORMS=cpu $PY main.py $F --checkpoint checkpoints/cluster/fx_cd_unc_s0
 ```
 
 ## Evaluate (numbers, many episodes)
@@ -63,7 +72,7 @@ $PY scripts/eval_design.py --task laserfield --beam_obs segments \
 $PY scripts/eval_design.py --task laserweb --web_style ant --web_obs objects \
   --run checkpoints/antweb_v10C_n16 --budget 3 --seeds 0 1 2
 $PY scripts/eval_design.py --task minefield --hazard_placement random \
-  --run checkpoints/vast/cd_ff_s1 --budget 2 --seeds 0 1 2
+  --run checkpoints/cluster/cd_ff_s1 --budget 2 --seeds 0 1 2
 ```
 
 Without `JAX_PLATFORMS=cpu` it uses the GPU, which is much faster here; with it, it runs on the CPU.
@@ -113,3 +122,38 @@ $PY -u -m mjx_safety_gym.algorithms.train_ppo --robot ant --task minefield --haz
 - the evolved body retrained from scratch (better body, or just more training?)
 - unconstrained co-design (does safety change which body evolves?)
 - speed-only vs feasibility-first ranking (does the search need constraint handling?)
+
+## Headline images and the simulator benchmark (2026-10-25)
+
+One cluster job runs the GPU half of the benchmark and trains the policies for the top headline image on the task it shows, the fixed lattice: the standard ant (300M) and speed-ranked co-design (2B), both at budget 2, seed 0. It takes about 4.5 h.
+```
+# laptop: send the scripts (start ssh-agent first)
+rsync -az --relative cluster/headline_and_bench.sbatch cluster/bench_pointgoal2.sbatch cluster/bench_setup.sh scripts/bench/ ssnyman@146.141.21.100:MorphoSafety/
+# cluster login node
+cd ~/MorphoSafety && bash cluster/bench_setup.sh && sbatch cluster/headline_and_bench.sbatch
+# laptop, when it is done
+bash cluster/pull_checkpoints.sh lat_nom_s0 lat_cd_speed_s0
+rsync -az ssnyman@146.141.21.100:MorphoSafety/logs/bench/results.jsonl logs/cluster_results/report_root/bench/
+rsync -az ssnyman@146.141.21.100:'MorphoSafety/logs/eval/lat_*.json' logs/cluster_results/report_root/eval_lattice/
+bash scripts/analysis/make_teaser.sh top
+$PY scripts/analysis/overnight_report.py --root logs/cluster_results/report_root --out paper/results --paper_dir paper/gecco_draft
+```
+The CPU row (Safety-Gymnasium) was measured on the laptop with `bash scripts/bench/run_sg_laptop.sh`. Keep it at 8 workers or fewer: each takes about 0.64 GB, and 20 of them crashed the 10 GB WSL VM.
+
+Physics agreement with Safety-Gymnasium (paper Appendix A, Figure fig:physics; laptop, about 3 min):
+```
+# sg env, CPU: 64 rollouts of 5 s, half random actions, half pushing vases
+~/miniconda3/envs/sg/bin/python scripts/bench/physics_sg_record.py --out logs/cluster_results/report_root/bench/physics_sg_pointgoal2.npz
+# mjx-warp env, GPU: replays them on MuJoCo Warp and on CPU MuJoCo 3
+~/miniconda3/envs/mjx-warp/bin/python scripts/bench/physics_agreement.py --sg logs/cluster_results/report_root/bench/physics_sg_pointgoal2.npz --out logs/cluster_results/report_root/bench/physics_agreement.json
+```
+Result (2026-10-27): the compiled models differ only in the vase mass, 8 g in ours (and in mjx-safety-gym) against Safety-Gymnasium's 8 mg. The mass is set on the vase body, where MuJoCo ignores it, so the geom takes point.xml's default density of 1. With the mass matched, one step agrees to 5e-8 m (float32), and CPU MuJoCo 3 reproduces Safety-Gymnasium to 1e-12 m over 5 s. The heavy vases only matter on contact. Warp's float32 numbers move slightly from run to run.
+
+**The headline figure since 2026-10-27** is `bash scripts/analysis/make_teaser_paths.sh`. It takes about 5 min to render; the search takes about 25 min when the search50_* dirs are missing. Three stacked top-down strips of the SAME random field, each with the torso's dotted path and a red cross per foot entry into a hazard:
+- standard ant nom_s0 (median seed by cost);
+- speed-ranked cd_speed_s2 (median seed);
+- the ball-shaped feasibility-first cd_ff_s1 (the user's pick, its best seed).
+
+The layout is the most TYPICAL one, not the most flattering (user): of the 84 layouts all three cross, the one where each ant's hazard-entry count is closest to its own average. The averages, counted at every physics step, are 7.5 / 4.9 / 0.5. Layout 23 gives 7 / 5 / 0, and 9.6 / 7.0 / 21.7 s. Count at every step (`--every 1`): at 25 fps the speed-ranked ant's entries were undercounted by about a fifth. The stills come from `render_cycles.py --overview X0 X1 Y0 Y1 --ground light`: an orthographic camera, dark legs, a high sun, and hazard discs lifted 0.5 mm off the ground (they z-fought).
+
+Superseded: `scripts/analysis/make_teaser.sh top|bottom` made the old same-distance close-ups (figures/teaser_lattice.png, teaser_random.png; no longer in the paper). It rolls out each ant on 40 seeds, finds the best moment where the two are at the same distance along the corridor (the evolved ant over a hazard the standard ant goes around, or threading a gap the standard ant avoids), and renders both from one camera.

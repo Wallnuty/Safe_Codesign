@@ -36,8 +36,15 @@ def parse():
     ap.add_argument("--still", type=int, default=None, help="render just this frame to still_<n>.png")
     ap.add_argument("--camera", choices=["behind", "chase", "side", "top"], default="behind",
                     help="behind: straight down the corridor; chase: behind and to the side")
-    ap.add_argument("--ground", choices=["concrete", "soil"], default="concrete")
+    ap.add_argument("--ground", choices=["concrete", "soil", "light"], default="concrete")
     ap.add_argument("--motion_blur", action="store_true", help="subtle motion blur (off: sharper stills)")
+    ap.add_argument("--pin", type=float, nargs=2, default=None, metavar=("X", "Y"),
+                    help="hold the camera still, placed as if following a torso at (X, Y): two "
+                         "rollouts rendered with the same pin share one viewpoint (teaser.py pair)")
+    ap.add_argument("--overview", type=float, nargs=4, default=None, metavar=("X0", "X1", "Y0", "Y1"),
+                    help="fixed orthographic camera straight down on this world rectangle, which fills "
+                         "the frame; give --res the same aspect ratio. Pixels map linearly to world x, y, "
+                         "so paths can be drawn over the still (teaser_paths.py)")
     return ap.parse_args(argv)
 
 
@@ -65,10 +72,13 @@ def ground_material(kind):
     noise.inputs["Scale"].default_value = 3.0 if kind == "concrete" else 1.5
     noise.inputs["Detail"].default_value = 12.0
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    if kind == "concrete":
+    if kind in ("concrete", "light"):
         noise.inputs["Scale"].default_value = 0.9   # metre-scale patches
-        ramp.color_ramp.elements[0].color = (0.16, 0.16, 0.155, 1)
-        ramp.color_ramp.elements[1].color = (0.30, 0.295, 0.285, 1)
+        # "light": pale concrete, for a top-down still with paths drawn over it.
+        lo, hi = ((0.16, 0.16, 0.155), (0.30, 0.295, 0.285)) if kind == "concrete" else \
+            ((0.50, 0.50, 0.49), (0.62, 0.615, 0.60))
+        ramp.color_ramp.elements[0].color = (*lo, 1)
+        ramp.color_ramp.elements[1].color = (*hi, 1)
     else:
         ramp.color_ramp.elements[0].color = (0.13, 0.08, 0.05, 1)
         ramp.color_ramp.elements[1].color = (0.30, 0.20, 0.12, 1)
@@ -76,13 +86,13 @@ def ground_material(kind):
     fine.inputs["Scale"].default_value = 120.0
     fine.inputs["Detail"].default_value = 6.0
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.25 if kind == "concrete" else 0.6
+    bump.inputs["Strength"].default_value = 0.6 if kind == "soil" else 0.25
     nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
     nt.links.new(tc.outputs["Object"], fine.inputs["Vector"])
     nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
     color_out = ramp.outputs["Color"]
     if kind == "concrete":
-        # Slab joints every 3 m: a brick texture with a thin dark mortar.
+        # Slab joints every 3 m (not on "light": from above they read as grid lines): a brick texture with a thin dark mortar.
         brick = nt.nodes.new("ShaderNodeTexBrick")
         brick.offset, brick.squash = 0.0, 1.0
         brick.inputs["Scale"].default_value = 1.0 / 3.0
@@ -148,8 +158,12 @@ def build(args, meta):
     assign(ground, ground_material(args.ground))
 
     torso_mat, _ = principled("robot_body", (0.10, 0.11, 0.13), rough=0.32, metal=0.85, coat=0.3)
-    leg_mat, _ = principled("robot_legs", (0.82, 0.83, 0.85), rough=0.42, coat=0.2)
-    shin_mat, _ = principled("robot_shins", (0.72, 0.74, 0.77), rough=0.28, metal=0.9, coat=0.3)
+    if args.overview is None:
+        leg_mat, _ = principled("robot_legs", (0.82, 0.83, 0.85), rough=0.42, coat=0.2)
+        shin_mat, _ = principled("robot_shins", (0.72, 0.74, 0.77), rough=0.28, metal=0.9, coat=0.3)
+    else:  # from above on pale ground, white limbs vanish: dark steel instead
+        leg_mat, _ = principled("robot_legs", (0.20, 0.21, 0.23), rough=0.45, coat=0.2)
+        shin_mat, _ = principled("robot_shins", (0.13, 0.14, 0.16), rough=0.35, metal=0.8, coat=0.3)
     lane_mat, _ = principled("lane_paint", (0.95, 0.72, 0.06), rough=0.55)
     fin_mat = finish_material()
 
@@ -187,12 +201,17 @@ def build(args, meta):
     for o, m in replace_hazards:
         loc, dims = o.matrix_world.translation.copy(), o.dimensions.copy()
         bpy.data.objects.remove(o, do_unlink=True)
+        # 0.5 mm up: a bottom cap exactly on the ground plane z-fights with it,
+        # which shows through the translucent top as light triangles.
         bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=dims.x / 2, depth=dims.z,
-                                            location=(loc.x, loc.y, dims.z / 2))
+                                            location=(loc.x, loc.y, dims.z / 2 + 0.0005))
         cyl = bpy.context.active_object
-        bev = cyl.modifiers.new("bevel", "BEVEL")
-        bev.width, bev.segments = min(0.004, dims.z / 4), 3
-        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40))
+        if args.overview is None:
+            bev = cyl.modifiers.new("bevel", "BEVEL")
+            bev.width, bev.segments = min(0.004, dims.z / 4), 3
+            bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40))
+        # else flat: seen from straight above, the smoothed bevel shades the
+        # cap's triangle fan into visible light triangles.
         assign(cyl, m)
 
     # Hazards light up on the frames something is touching them; opacity rises
@@ -215,7 +234,8 @@ def build(args, meta):
 
     # Light: physical sky without its sun disc, plus a matching sun lamp
     # (cleaner sampling than an environment-only sun).
-    elev, rot = math.radians(38.0), math.radians(-35.0)
+    # A higher sun for the overview, so shadows do not compete with the robot.
+    elev, rot = math.radians(38.0 if args.overview is None else 62.0), math.radians(-35.0)
     world = bpy.data.worlds.new("sky")
     sc.world = world
     world.use_nodes = True
@@ -253,7 +273,21 @@ def build(args, meta):
     sc.collection.objects.link(cam)
     sc.camera = cam
     cam.data.lens = 40.0 if args.camera != "top" else 28.0
-    for i in range(n):
+    w, h = (int(v) for v in args.res.split("x"))
+    if args.overview is not None:
+        # Straight down (a camera with no rotation looks along -z, image up = +y),
+        # orthographic, so the frame is exactly the rectangle asked for.
+        x0, x1, y0, y1 = args.overview
+        cam.data.type = "ORTHO"
+        cam.data.ortho_scale = max(x1 - x0, (y1 - y0) * w / h)
+        cam.data.clip_end = 100.0
+        cam.location = ((x0 + x1) / 2, (y0 + y1) / 2, 20.0)
+        cam.rotation_euler = (0.0, 0.0, 0.0)
+    elif args.pin is not None:
+        x, y = args.pin
+        target.location = (x + lead, y, 0.12)
+        cam.location = (x + ox, y + oy, oz)
+    for i in range(0 if (args.pin is not None or args.overview is not None) else n):
         h = min(half, i, n - 1 - i)
         win = path[i - h:i + h + 1]
         x, y = (sum(p[k] for p in win) / len(win) for k in (0, 1))
@@ -263,8 +297,9 @@ def build(args, meta):
         cam.keyframe_insert("location", frame=sc.frame_start + i)
     print(f"camera path: x {path[0][0]:+.2f} -> {path[-1][0]:+.2f}, "
           f"y {min(p[1] for p in path):+.2f}..{max(p[1] for p in path):+.2f}")
-    t = cam.constraints.new("TRACK_TO")
-    t.target, t.track_axis, t.up_axis = target, "TRACK_NEGATIVE_Z", "UP_Y"
+    if args.overview is None:
+        t = cam.constraints.new("TRACK_TO")
+        t.target, t.track_axis, t.up_axis = target, "TRACK_NEGATIVE_Z", "UP_Y"
 
     # Cycles on the GPU.
     sc.render.engine = "CYCLES"
@@ -282,7 +317,6 @@ def build(args, meta):
     sc.cycles.caustics_reflective = sc.cycles.caustics_refractive = False
     sc.render.use_motion_blur = args.motion_blur
     sc.render.motion_blur_shutter = 0.25
-    w, h = (int(v) for v in args.res.split("x"))
     sc.render.resolution_x, sc.render.resolution_y = w, h
     sc.render.resolution_percentage = 100
     sc.view_settings.view_transform = "AgX"
@@ -302,7 +336,9 @@ def main():
     sc = build(args, meta)
     if args.still is not None:
         sc.frame_set(args.still)
-        sc.render.filepath = str(run / f"still_{args.still}.png")
+        pin = "" if args.pin is None else f"_pin{args.pin[0]:+.2f}{args.pin[1]:+.2f}"
+        view = "overview" if args.overview is not None else args.camera
+        sc.render.filepath = str(run / f"still_{view}_{args.still}{pin}.png")
         bpy.ops.render.render(write_still=True)
         print("wrote", sc.render.filepath)
         return

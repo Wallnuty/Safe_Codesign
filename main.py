@@ -1,5 +1,7 @@
 import argparse
+import os
 import pathlib
+import sys
 import time
 from pathlib import Path
 from typing import Optional
@@ -483,6 +485,24 @@ else:
             f"terminate=False) for the +1 budget observation"
         )
     _report_reconciliation(_want, _default_width, _task_kwargs, ROBOT)
+    # A single-body run trained on a fixed EVOLVED body (train_ppo --body_from)
+    # writes fixed_body.npz into its run dir; without this the viewer would
+    # replay that policy on the nominal ant. No genes enter the observation.
+    _fixed = None if ckpt_path is None else next(
+        (d / "fixed_body.npz" for d in (ckpt_path, ckpt_path.parent) if (d / "fixed_body.npz").is_file()),
+        None,
+    )
+    if _fixed is not None:
+        from mjx_safety_gym import morphology as _morph
+
+        _genes = np.load(_fixed)["genes"]
+        _inner = getattr(env, "unwrapped", env)
+        _mj = _inner.build_morphology_model(_morph.MorphologySpec(_genes))
+        _inner._mj_model = _mj
+        _inner._mjx_model = backend.put_model(_mj)
+        _inner._morphology_genes = jax.numpy.asarray(_genes, dtype=jax.numpy.float32)
+        print(f"FIXED evolved body from {_fixed}: mass "
+              f"{_mj.body_subtreemass[_mj.body('robot').id]:.1f} kg, genes {np.round(_genes, 2).tolist()}")
 
 rng = jax.random.PRNGKey(_args.seed)
 
@@ -760,3 +780,11 @@ with mujoco.viewer.launch_passive(m, d) as viewer:
 
 print("Final reward:", state.reward)
 print("Total accumulated cost:", total_cost)
+
+# Exit without interpreter teardown. On WSLg the viewer's GL threads and XLA's
+# thread pools race during finalization, which can abort with a glibc
+# robust-mutex assertion (exit 134) after the episode has already played.
+# Nothing is left to save at this point.
+sys.stdout.flush()
+sys.stderr.flush()
+os._exit(0)

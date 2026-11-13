@@ -34,6 +34,18 @@ import safety_gymnasium
 TASKS = {"pointgoal2": "SafetyPointGoal2-v0", "antgoal2": "SafetyAntGoal2-v0"}
 
 
+def cpu_model() -> str:
+    """The CPU's model name: platform.processor() is only 'x86_64' on Linux."""
+    try:
+        with open("/proc/cpuinfo") as f:
+            for line in f:
+                if line.startswith("model name"):
+                    return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return platform.processor() or platform.machine()
+
+
 def usable_cpus() -> int:
     """CPUs this container may use: the cgroup quota if one is set, else the
     affinity mask. os.cpu_count() reports the HOST's cores inside docker."""
@@ -154,7 +166,7 @@ def main():
     args.out.parent.mkdir(parents=True, exist_ok=True)
     rec = {"system": "safety-gymnasium 1.0.0", "impl": "cpu", "task": args.task,
            "variant": f"{args.physics} physics, {args.mode}", "physics": args.physics, "mode": args.mode,
-           "cpu": platform.processor() or platform.machine(), "cpu_count_host": os.cpu_count(),
+           "cpu": cpu_model(), "cpu_count_host": os.cpu_count(),
            "cpu_usable": usable_cpus(),
            "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     try:
