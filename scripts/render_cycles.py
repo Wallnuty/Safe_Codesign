@@ -273,13 +273,14 @@ def build(args, meta):
     sc.collection.objects.link(cam)
     sc.camera = cam
     cam.data.lens = 40.0 if args.camera != "top" else 28.0
-    w, h = (int(v) for v in args.res.split("x"))
+    # res_w/res_h, not w/h: the camera-smoothing loop below reuses h.
+    res_w, res_h = (int(v) for v in args.res.split("x"))
     if args.overview is not None:
         # Straight down (a camera with no rotation looks along -z, image up = +y),
         # orthographic, so the frame is exactly the rectangle asked for.
         x0, x1, y0, y1 = args.overview
         cam.data.type = "ORTHO"
-        cam.data.ortho_scale = max(x1 - x0, (y1 - y0) * w / h)
+        cam.data.ortho_scale = max(x1 - x0, (y1 - y0) * res_w / res_h)
         cam.data.clip_end = 100.0
         cam.location = ((x0 + x1) / 2, (y0 + y1) / 2, 20.0)
         cam.rotation_euler = (0.0, 0.0, 0.0)
@@ -317,7 +318,7 @@ def build(args, meta):
     sc.cycles.caustics_reflective = sc.cycles.caustics_refractive = False
     sc.render.use_motion_blur = args.motion_blur
     sc.render.motion_blur_shutter = 0.25
-    sc.render.resolution_x, sc.render.resolution_y = w, h
+    sc.render.resolution_x, sc.render.resolution_y = res_w, res_h
     sc.render.resolution_percentage = 100
     sc.view_settings.view_transform = "AgX"
     try:
