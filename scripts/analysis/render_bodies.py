@@ -1,7 +1,7 @@
 """Render each co-design run's evolved body next to the standard ant.
 
     MUJOCO_GL=glfw python scripts/analysis/render_bodies.py \
-        --runs checkpoints/cluster --out paper/results/evolved_bodies_render.png
+        --runs checkpoints --out results/figures/evolved_bodies_render.png
 
 One row per co-design condition, one column per seed, the standard ant first in
 every row for scale. The body is the mode of the run's final design
@@ -80,10 +80,10 @@ def render(genes, camera, size=(300, 480)) -> tuple[np.ndarray, float, float]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--runs", type=pathlib.Path, default=pathlib.Path("checkpoints/cluster"),
+    ap.add_argument("--runs", type=pathlib.Path, default=pathlib.Path("checkpoints"),
                     help="directory holding <prefix>_s<seed> co-design runs")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
-    ap.add_argument("--out", type=pathlib.Path, default=pathlib.Path("paper/results/evolved_bodies_render.png"))
+    ap.add_argument("--out", type=pathlib.Path, default=pathlib.Path("results/figures/evolved_bodies_render.png"))
     ap.add_argument("--camera", type=float, nargs=3, default=[0.68, 90.0, -14.0],
                     metavar=("DISTANCE", "AZIMUTH", "ELEVATION"))
     args = ap.parse_args()

@@ -1,0 +1,7 @@
+Safe_Codesign
+Copyright 2026 Sam Snyman
+
+This repository is a fork of mjx-safety-gym (https://github.com/mvdhart/mjx-safety-gym),
+which is licensed under the Apache License, Version 2.0. The fork keeps that license
+(see LICENSE). Its environments, training code and co-design method have been extended
+and modified here; the git history records the changes.

@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this code or its results, please cite the paper below."
+title: "Safe_Codesign: code and results for Safe Co-Design"
+authors:
+  - family-names: Snyman
+    given-names: Sam
+    affiliation: University of the Witwatersrand
+repository-code: "https://github.com/Wallnuty/Safe_Codesign"
+license: Apache-2.0
+version: 1.0.0
+date-released: 2026-11-15
+preferred-citation:
+  type: report
+  title: "Safe Co-Design: Optimising Robot Morphology and Controller under a Safety Budget"
+  authors:
+    - family-names: Snyman
+      given-names: Sam
+  institution:
+    name: University of the Witwatersrand
+    city: Johannesburg
+    country: ZA
+  year: 2026
+  url: "https://github.com/Wallnuty/Safe_Codesign"

@@ -202,8 +202,7 @@ _ROBOT_DEFAULTS = {
         # defaults (100 iterations / 50 line-search steps) apply, i.e. the
         # contact solve runs to convergence. On MuJoCo Warp that is also the
         # FASTEST setting (it exits once every world has converged): laptop
-        # pure stepping 140k vs 47k env steps/s capped. See
-        # notes/warp_migration.md.
+        # pure stepping 140k vs 47k env steps/s capped.
         #
         # 2026-09-27..10-03 the ant ran capped at 4/8 on MJX-JAX, which runs
         # every allowed line-search step for every env: 3821 -> 13317 training
@@ -1442,7 +1441,7 @@ def build_argparser() -> argparse.ArgumentParser:
         "less), though passive settling is near-identical and neither is "
         "unstable. point.xml already uses euler by default, so overriding the "
         "ant makes the two robots consistent. Measure both speed AND learning "
-        "before adopting -- see cluster/ant_throughput_sweep.sbatch.",
+        "before adopting.",
     )
     parser.add_argument(
         "--num_evals",
@@ -2237,7 +2236,7 @@ def train(args: argparse.Namespace):
         # Gated on the co-design path only. It is the faithful behaviour for any
         # gene-conditioned run, but switching it on for the existing path would
         # silently change what every prior morphology checkpoint was trained
-        # against (checkpoints/vast/vast_morph30M among them).
+        # against.
         unnormalized_obs_tail=(
             morphology_lib.NUM_GENES if design_loop is not None else 0
         ),

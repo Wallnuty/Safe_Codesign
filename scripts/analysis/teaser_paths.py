@@ -1,20 +1,19 @@
 """The paper's headline figure (2026-10-27): the standard ant and evolved ants
 crossing the SAME random hazard field, seen from straight above, one strip
 per ant, each with the dotted path its torso took and a red cross wherever a
-foot entered a hazard. Replaces the same-distance close-ups of teaser.py,
-which the supervisor found did not say much at a glance.
+foot entered a hazard.
 
     python scripts/analysis/teaser_paths.py search renders/teaser/paths/search_nom_s0 \\
         renders/teaser/paths/search_cd_speed_s2 renders/teaser/paths/search_cd_ff_s1 \\
         --json renders/teaser/paths/best.json
     python scripts/analysis/teaser_paths.py compose renders/teaser/paths/nom_s0 \\
         renders/teaser/paths/cd_speed_s2 renders/teaser/paths/cd_ff_s1 \\
-        --region -5.7 6.7 -1.05 1.05 --out paper/gecco_draft/figures/teaser_paths.png
+        --region -5.7 6.7 -1.05 1.05 --out results/figures/teaser_paths.png
 
 Both read what scripts/export_usd.py writes (hazard_contacts.json: per frame,
 the torso, each foot's lowest point, and which hazards are charged); the first
 directory is the standard ant. `search` picks a REPRESENTATIVE layout, not the
-most flattering one (user, 2026-10-27): of the layouts every ant crossed, the
+most flattering one: of the layouts every ant crossed, the
 one where each ant's number of hazard entries is closest to its own mean over
 all of them. `compose` draws the paths over top-down stills from
 scripts/render_cycles.py --overview.
@@ -99,7 +98,7 @@ def gap_contrasts(threader: dict, other: dict, max_gap: float = 0.4) -> list[tup
     """Tight gaps (hazard pairs less than `max_gap` apart edge to edge) that
     `threader` passes through without touching either hazard, while `other`
     enters one of the two: the figure's 'threads a gap the standard ant steps
-    into' (user, 2026-10-27)."""
+    into'."""
     haz, r = threader["haz"], threader["hazard_radius"]
     hit_t = {h for _, h, _ in entries(threader)}
     hit_o = {h for _, h, _ in entries(other)}
@@ -177,7 +176,7 @@ def compose(args) -> None:
     n = len(args.runs)
     # Each ant's name and numbers sit in a column left of its strip, and the
     # caption explains dots and crosses: no title rows and no legend row, so the
-    # figure takes as little of the first page as the strips allow (user, 2026-10-27).
+    # figure takes as little of the first page as the strips allow.
     col_w, gap = args.label_col, 0.06  # inches
     strip_w = args.width - col_w
     strip_h = strip_w * (y1 - y0) / (x1 - x0)

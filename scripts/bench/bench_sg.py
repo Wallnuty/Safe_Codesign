@@ -1,7 +1,7 @@
 """Environment-stepping throughput of Safety-Gymnasium 1.0.0 (CPU MuJoCo).
 
     python bench_sg.py --task pointgoal2 --physics matched --mode vector \\
-        --out /root/MorphoSafety/logs/bench/results.jsonl
+        --out results/bench/sg.jsonl
 
 Tasks are Safety-Gymnasium's own SafetyPointGoal2-v0 and SafetyAntGoal2-v0
 (10 hazards, 10 vases). Physics:

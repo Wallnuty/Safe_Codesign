@@ -1,4 +1,4 @@
-"""GPU stepping harness, shared by the MorphoSafety and mjx-safety-gym 0.1.6
+"""GPU stepping harness, shared by this repository's and mjx-safety-gym 0.1.6's
 benchmarks so that the two are timed by identical code (2026-10-19).
 
 Pure JAX, no package imports: bench_mjxsg.py runs in a separate environment

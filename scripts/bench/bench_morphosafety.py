@@ -1,4 +1,4 @@
-"""Environment-stepping throughput of MorphoSafety (this repo), 2026-10-19.
+"""Environment-stepping throughput of this repository's environments, 2026-10-19.
 
 Tasks, each with a matching run in bench_mjxsg.py / bench_sg.py:
   pointgoal2  point robot, 10 hazards (r 0.2), 10 vases, goal (Safety Gym's

@@ -1,9 +1,11 @@
-"""Tables and figures for the 2026-10-19 overnight experiments (random
-minefield, budget 2, 3 seeds) and the simulator benchmark.
+"""The paper's tables and figures, from evaluated runs and their training logs.
 
-    python scripts/analysis/overnight_report.py --root logs/vast --out paper/results
+    # from the results shipped with the repository
+    python scripts/analysis/overnight_report.py --root results --out results/figures
+    # from your own runs (experiments/run_all.sh)
+    python scripts/analysis/overnight_report.py --root logs/paper --out logs/paper/figures
 
-Reads, under --root (what `vast.sh pull` brings home into logs/vast):
+Reads, under --root:
   eval/<run>.json         scripts/eval_design.py --json, one per trained run
   queue/<run>.log         training logs (eval lines "step=.. k=v ..", design
                           lines "design it= ...")
@@ -221,7 +223,7 @@ def design_curves(logs, out):
     """Paper Figure fig:codesign: speed, episode cost and arrival rate of the
     bodies sampled at each design iteration. Line = mean over the training
     seeds, band = their range, each seed first smoothed over 5 iterations
-    (84M steps); one line per seed was unreadable (user, 2026-10-27)."""
+    (84M steps); one line per seed was unreadable."""
     panels = [("Speed (m/s)", lambda x: x["score"] / DECISION_S if "score" in x else None),
               ("Episode cost", lambda x: x.get("cost")),
               ("Arrival rate", lambda x: x.get("arrive"))]
@@ -260,8 +262,8 @@ def design_curves(logs, out):
 def gene_trajectories(logs, out):
     """Paper Figure fig:genes: the design distribution's mode over training as
     scale factors on the standard ant, two rows at the paper's text width
-    (user, 2026-10-25: one row of seven was too small to read). Line = mean
-    over the training seeds, band = their range (user, 2026-10-27)."""
+    (one row of seven was too small to read). Line = mean over the training
+    seeds, band = their range."""
     def genes(x):
         return 1.0 + 0.4 * np.clip(np.asarray(x["mode"][:7], float), -1, 1) if "mode" in x else None
 
@@ -299,48 +301,6 @@ def gene_trajectories(logs, out):
     fig.tight_layout(h_pad=0.6, w_pad=0.4)
     for ext in ("pdf", "png"):
         fig.savefig(out / f"gene_trajectories.{ext}", dpi=200)
-    plt.close(fig)
-
-
-def physics_agreement_figure(root, out):
-    """Appendix figure fig:physics, from scripts/bench/physics_agreement.py:
-    how far our PointGoal2 drifts from Safety-Gymnasium's when both start from
-    the same state and take the same actions. Line = median over episodes,
-    band = 10th to 90th percentile."""
-    p = root / "bench" / "physics_agreement.npz"
-    if not p.exists():
-        return
-    z = np.load(p)
-    seek, dt = z["seek"], float(z["step_s"])
-    floor = 1e-16  # float64 rounding of a ~1 m position; exact agreement plots here
-    series = [("sg_vase_mass/cpu_vs_sg", "Ours, CPU MuJoCo 3 (float64)", "#2a78d6"),
-              ("sg_vase_mass/warp_vs_sg", "Ours, MuJoCo Warp (float32)", "#eb6834"),
-              ("shipped/warp_vs_sg", "Ours as shipped (8 g vases), MuJoCo Warp", "#1baf7a")]
-    fig, axes = plt.subplots(1, 2, figsize=(3.4, 2.5), sharey=True)
-    for ax, (mask, title) in zip(axes, [(~seek, "Random actions"), (seek, "Pushing vases")]):
-        for key, label, col in series:
-            if key.startswith("shipped") and title == "Random actions":
-                continue  # without vase contact the vase mass changes nothing: same curve as the line above
-            e = np.maximum(z[key][mask], floor)
-            t = np.arange(1, e.shape[1] + 1) * dt
-            ax.fill_between(t, np.percentile(e, 10, 0), np.percentile(e, 90, 0), color=col, alpha=0.15, lw=0)
-            ax.plot(t, np.median(e, 0), color=col, lw=1.3, label=label)
-        ax.axhline(0.1, color=MUTED, lw=0.8)  # the robot's radius, for scale
-        style(ax, fontsize=6.5)
-        ax.set_yscale("log")
-        ax.set_ylim(floor * 0.5, 10)
-        ax.set_yticks([1e-16, 1e-12, 1e-8, 1e-4, 1])
-        ax.set_xlim(0, e.shape[1] * dt)
-        ax.set_title(title, fontsize=7.5, color=INK)
-        ax.set_xlabel("Time (s)", fontsize=7, color=INK)
-    axes[0].text(0.15, 0.13, "robot radius", va="bottom", fontsize=6, color=INK2)
-    axes[0].set_ylabel("Robot position error (m)", fontsize=7, color=INK)
-    hs, ls = axes[1].get_legend_handles_labels()
-    fig.legend(hs, ls, loc="upper center", ncol=1, frameon=False, fontsize=6.5, bbox_to_anchor=(0.55, 1.01),
-               handlelength=1.6, labelspacing=0.3)
-    fig.tight_layout(rect=(0, 0, 1, 0.83), w_pad=0.6)
-    for ext in ("pdf", "png"):
-        fig.savefig(out / f"physics_agreement.{ext}", dpi=200)
     plt.close(fig)
 
 
@@ -450,7 +410,7 @@ def bench(root, out):
 def throughput_table(root, tdir):
     """Paper Table tab:throughput: PointGoal2, matched physics, steps/s at every
     batch size both GPU systems were measured at, so the comparison does not
-    rest on each system's best size alone (user, 2026-10-27). Safety-Gymnasium =
+    rest on each system's best size alone. Safety-Gymnasium =
     its best process count (vector mode), one number across the batch columns;
     mjx-safety-gym = the patched variant (its shipped debug print removed)."""
     recs = bench_records(root)
@@ -551,8 +511,8 @@ def paper_tables(evals, tdir):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--root", type=pathlib.Path, default=pathlib.Path("logs/vast"))
-    ap.add_argument("--out", type=pathlib.Path, default=pathlib.Path("paper/results"))
+    ap.add_argument("--root", type=pathlib.Path, default=pathlib.Path("results"))
+    ap.add_argument("--out", type=pathlib.Path, default=pathlib.Path("results/figures"))
     ap.add_argument("--paper_dir", type=pathlib.Path, default=None,
                     help="also write paper tables to <dir>/tables and copy figure PDFs to <dir>/figures")
     args = ap.parse_args()
@@ -570,7 +530,6 @@ def main():
         gene_trajectories(logs, args.out)
         single_body_curves(logs, args.out)
     bench(args.root, args.out)
-    physics_agreement_figure(args.root, args.out)
     if args.paper_dir is not None:
         throughput_table(args.root, args.paper_dir / "tables")
     if args.paper_dir is not None and evals:

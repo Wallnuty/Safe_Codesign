@@ -3,9 +3,9 @@ requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "mjx-safety-gym"
-version = "0.2.0"
-description = "MJX Safety Gym Environments"
+name = "safe-codesign"
+version = "1.0.0"
+description = "Safe co-design of robot morphology and controller under a safety budget, on GPU-batched MuJoCo Warp safety environments"
 readme = "README.md"
 requires-python = ">=3.11"
 license-files = ["LICENSE"]
@@ -18,10 +18,8 @@ dependencies = [
   "flax==0.12.8",
   "jax==0.10.2",
   "ml_collections==1.1.0",
-  # MuJoCo WARP MIGRATION (2026-10-04, notes/warp_migration.md): MuJoCo/MJX
-  # 3.3.2 -> 3.14.0 for MJX's Warp backend (`impl='warp'`, the trainer's
-  # default). The four mujoco/warp pins move together. Results from before
-  # the migration reproduce only on the `pre-warp` tag with its own env.
+  # MuJoCo 3.14 for MJX's Warp backend (`impl='warp'`, the trainer's default).
+  # The four mujoco/warp pins move together.
   "mujoco==3.14.0",
   "mujoco_mjx[warp]==3.14.0",
   "mujoco-warp==3.14.0",
@@ -50,10 +48,7 @@ dependencies = [
 # bundles its own CUDA 12 runtime via nvidia-*-cu12 wheels, so it does not
 # depend on which `module load cuda-*` is active -- only on the host driver.
 cuda = ["jax[cuda12]==0.10.2"]
-# scripts/evolve.py + scripts/fitness_noise.py (NSGA-II morphology search).
-# Separate extra: irrelevant to anyone just training/replaying a fixed body.
-evolve = ["pymoo==0.6.2"]
-# scripts/export_usd.py (path-traced renders; Blender itself is a separate env).
+# scripts/export_usd.py (path-traced renders; Blender itself is a separate install).
 render = ["usd-core==24.11"]
 
 [project.urls]

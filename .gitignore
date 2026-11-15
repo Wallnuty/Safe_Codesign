@@ -61,8 +61,6 @@ cover/
 
 # Django stuff:
 *.log
-# ...except the evidence cited by notes/warp_migration.md (filtered copies, small).
-!notes/warp_probe_logs/*.log
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
@@ -182,24 +180,17 @@ pyrightconfig.json
 MorphoSafetyToken.txt
 
 ### Project-specific ###
-# Trained policy checkpoints (binary, per-run artifacts -- not source).
-# Previously untracked-but-committed history already bloated .git to ~142MB;
-# this stops it from growing further. Existing large blobs stay in history
-# unless someone runs a filter-repo pass separately.
+# Trained runs (experiments/ writes checkpoints/<run>) and their logs and
+# evaluations (logs/paper/): per-run outputs, not source.
 checkpoints/
-# Training/eval logs (logs/). Per-run artifacts like checkpoints, not source.
-# NOTE: these are the only record of what a run actually did -- reward curves,
-# episode lengths, crash exit codes -- and being ignored they exist on ONE
-# machine. Copy anything you intend to cite in a writeup somewhere durable.
-cluster/download.md
 logs/
-# Vast.ai instance id (per-rental, machine-local)
-cluster/vast/.instance
-cluster/vast/.instance.*
-
+# The paper runs' training logs are kept, though: the analysis reads them.
+!results/queue/*.log
+# Figures and tables regenerated from results/ (scripts/analysis/overnight_report.py).
+results/figures/
+# Rendered frames and stills (scripts/export_usd.py, render_cycles.py, analysis/).
 renders/
 
-# The Wits AI declaration (signature, student number) and the paper build that
-# embeds it never go into git: build locally (main.tex appends it when present).
+# Local-only files of the paper build (kept out of git on every branch).
 paper/gecco_draft/ai_declaration/
 paper/gecco_draft/main.pdf

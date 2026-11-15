@@ -1,0 +1,9 @@
+date: 2026-10-25T15:23:55Z  host: laptop
+CPU(s):                                  20
+Model name:                              12th Gen Intel(R) Core(TM) i7-12650HX
+Thread(s) per core:                      2
+Core(s) per socket:                      10
+Socket(s):                               1
+affinity cpus: 20
+               total        used        free      shared  buff/cache   available
+Mem:              10           1           5           0           3           8

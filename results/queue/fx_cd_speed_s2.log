@@ -1,0 +1,123 @@
+=== node ===
+node
+Thu Oct 22 05:21:29 AM UTC 2026
+NVIDIA GeForce RTX 3090, 24576 MiB, 595.71.05
+
+=== env ===
+Python 3.11.15
+Name: jax
+Version: 0.10.2
+Name: mujoco
+Version: 3.14.0
+x.x.x.x:/home   73T   44T   30T  60% /home
+
+   extra flags: --hazard_placement random --seed 2 --body_from $HOME/MorphoSafety/checkpoints/cd_speed_s2
+=== GPU preflight ===
+JAX devices: [CudaDevice(id=0)]
+PASS: [CudaDevice(id=0)]
+
+=== code / observation preflight ===
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.2
+   Devices:
+     "cpu"      : "CPU"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     $HOME/.cache/warp/1.17.0
+PASS: MuJoCo Warp on cuda:0
+PASS: float32 matmuls (rel err 5.8e-07)
+PASS: obs 244; 2026-09-17 cost semantics present end to end
+
+==========================================================
+ ppo_lagrangian  budget=2 (EPISODE TOTAL, adaptive horizon)
+   policy 256x4, lidar-only, 300000000 steps -> $HOME/MorphoSafety/checkpoints/fx_cd_speed_s2
+   multiplier_lr=6e-5  cap=3.0  init=0.01
+   cost: linear penetration, grounded within 0.02 (default) m, flip_cost=50; hazard_steps logged alongside
+   physics: walls=0 (exit ends episode, exit_cost=50)  solver=robot default/robot default  matmul=highest  backend=warp
+   observation: --no-foot_obstacle_obs grid 7 rings 0 lidar 1 | policy 256x4 | --finish_line
+   CHECK FIRST: training/budget_mean_episode_decisions
+     pinned at 625 => the fix never engaged, this is the OLD experiment
+   THE QUESTION: eval/episode_reward. ~20 = traverses, ~1 = loiters
+     (both arms collapsed to ~1 at budget 30 under the old semantics)
+==========================================================
+
+[ant] robot defaults applied: action_repeat=4, episode_length=2500, discounting=0.97, healthy_reward=0.0002, terminate_on_flip=True, goal_reward_weight=1.0, goal_observation=True, terminate_on_goal=True, lateral_observation=True
+JAX compilation cache: $HOME/.cache/jax_rest_task1
+matmul precision: highest
+MJX backend: warp
+Checkpoints: $HOME/MorphoSafety/checkpoints/fx_cd_speed_s2
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.2
+   Devices:
+     "cpu"      : "CPU"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     $HOME/.cache/warp/1.17.0
+[fixed body] mode of $HOME/MorphoSafety/checkpoints/cd_speed_s2: genes [1.0, 1.0, 1.0, 0.901, 0.399, 0.381, 0.42], mass 45.7 kg
+Module mujoco.mjx.warp.ffi 4443472 load on device 'cuda:0' took 60.18 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.smooth 64d3b60 load on device 'cuda:0' took 58.44 ms  (cached)
+Module _nxn_broadphase__locals__kernel_04e59282 04e5928 load on device 'cuda:0' took 15.79 ms  (cached)
+Module _primitive_narrowphase__locals__primitive_narrowphase_9c4426c9 9c4426c load on device 'cuda:0' took 33.14 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.constraint 8d4d513 load on device 'cuda:0' took 35.74 ms  (cached)
+Module _friction_dof__locals__kernel_f5f6cb7e f5f6cb7 load on device 'cuda:0' took 37.14 ms  (cached)
+Module _limit_slide_hinge__locals__kernel_3fb01e2e 3fb01e2 load on device 'cuda:0' took 38.53 ms  (cached)
+Module _efc_contact_init__locals__kernel_3a7c064e 3a7c064 load on device 'cuda:0' took 55.77 ms  (cached)
+Module _efc_contact_jac_dense__locals__kernel_b0c1fdf8 5fcbd59 load on device 'cuda:0' took 47.71 ms  (cached)
+Module _efc_contact_update__locals__kernel_12dd33e9 12dd33e load on device 'cuda:0' took 27.89 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.sensor fe10c99 load on device 'cuda:0' took 66.10 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.forward 0b590b4 load on device 'cuda:0' took 60.33 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.passive 29de081 load on device 'cuda:0' took 29.96 ms  (cached)
+Module _qfrc_passive_kernel__locals__kernel_976399dd 976399d load on device 'cuda:0' took 18.59 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.forward 10b70aa load on device 'cuda:0' took 30.10 ms  (cached)
+Module _qfrc_smooth__locals__kernel_8b823980 8b82398 load on device 'cuda:0' took 16.79 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.support 770ef7d load on device 'cuda:0' took 17.21 ms  (cached)
+Module _tile_cholesky_factorize_solve_block__locals__kernel_ccb04cf5 875058b load on device 'cuda:0' took 94.32 ms  (cached)
+Module _solve_init_dof__locals__kernel_021c7a0e 021c7a0 load on device 'cuda:0' took 36.35 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.solver 6f966b9 load on device 'cuda:0' took 21.30 ms  (cached)
+Module _solve_init_jaref_kernel__locals__kernel_5a9cf844 5a9cf84 load on device 'cuda:0' took 28.90 ms  (cached)
+Module mul_m_kernel__locals___mul_m_f3de1cc7 f3de1cc load on device 'cuda:0' took 21.96 ms  (cached)
+Module _update_constraint_efc__locals__kernel_0539aa50 0539aa5 load on device 'cuda:0' took 23.28 ms  (cached)
+Module _update_constraint_init_qfrc_constraint_dense__locals__kernel_bd7ca2ec bd7ca2e load on device 'cuda:0' took 16.68 ms  (cached)
+Module _update_gradient_zero_grad_dot__locals__kernel_b20934d7 b20934d load on device 'cuda:0' took 20.01 ms  (cached)
+Module _update_gradient_grad__locals__kernel_c876081d c876081 load on device 'cuda:0' took 32.24 ms  (cached)
+Module _update_gradient_JTDAJ_dense_tiled__locals__kernel_acdf3306 a5984fe load on device 'cuda:0' took 24.72 ms  (cached)
+Module _update_gradient_cholesky__locals__kernel_f7aac8fb 30151e7 load on device 'cuda:0' took 89.06 ms  (cached)
+Module _linesearch_iterative_kernel__locals__kernel_faec087e 8e38b7a load on device 'cuda:0' took 23.13 ms  (cached)
+Module _update_constraint_efc__locals__kernel_e953547e e953547 load on device 'cuda:0' took 18.20 ms  (cached)
+Module _update_constraint_init_qfrc_constraint_dense__locals__kernel_d92a3413 d92a341 load on device 'cuda:0' took 18.60 ms  (cached)
+Module _update_gradient_zero_grad_dot__locals__kernel_e9f8c963 e9f8c96 load on device 'cuda:0' took 15.85 ms  (cached)
+Module _update_gradient_grad__locals__kernel_87959044 8795904 load on device 'cuda:0' took 13.09 ms  (cached)
+Module _update_gradient_cholesky__locals__kernel_d57ea2a4 0278373 load on device 'cuda:0' took 73.71 ms  (cached)
+Module _solve_done__locals__kernel_ce99440c ce99440 load on device 'cuda:0' took 15.03 ms  (cached)
+Module _next_time_builder__locals___next_time_bc454e15 bc454e1 load on device 'cuda:0' took 17.28 ms  (cached)
+step=0 eval/walltime=28.6863 eval/episode_cost=57.9912 eval/episode_dx=0.1716 eval/episode_flipped=0.2844 eval/episode_hazard_steps=34.8813 eval/episode_out_of_bounds=0.6031 eval/episode_reward=0.3880 eval/episode_safe=0.0000 eval/episode_speed=0.0087 eval/episode_cost_std=13.6987 eval/episode_dx_std=0.8424 eval/episode_flipped_std=0.4511 eval/episode_hazard_steps_std=93.3902 eval/episode_out_of_bounds_std=0.4892 eval/episode_reward_std=0.8644 eval/episode_safe_std=0.0000 eval/episode_speed_std=0.0642 eval/avg_episode_length=1086.6875 eval/epoch_eval_time=28.6863 eval/sps=27887.8422
+step=30146560 eval/walltime=56.6532 training/sps=272844.0526 training/walltime=110.4901 training/budget_effective_rate=0.0136 training/budget_mean_episode_decisions=180.3499 training/cost_v_loss=3.8162 training/cumulative_costs=22.6936 training/entropy_loss=0.0001 training/lagrange_multiplier=1.4052 training/normalized_constraint_estimate=-3.5919 training/policy_loss=0.0059 training/v_loss=0.0108 eval/episode_cost=32.2421 eval/episode_dx=10.2675 eval/episode_flipped=0.0812 eval/episode_hazard_steps=67.7156 eval/episode_out_of_bounds=0.0781 eval/episode_reward=10.3600 eval/episode_safe=0.0000 eval/episode_speed=1.1127 eval/episode_cost_std=6.1307 eval/episode_dx_std=2.1576 eval/episode_flipped_std=0.2732 eval/episode_hazard_steps_std=30.1725 eval/episode_out_of_bounds_std=0.2684 eval/episode_reward_std=2.1761 eval/episode_safe_std=0.0000 eval/episode_speed_std=0.1373 eval/avg_episode_length=464.0375 eval/epoch_eval_time=27.9669 eval/sps=28605.2566
+step=60293120 eval/walltime=68.9415 training/sps=298414.9671 training/walltime=211.5124 training/budget_effective_rate=0.0180 training/budget_mean_episode_decisions=122.4238 training/cost_v_loss=1.3225 training/cumulative_costs=12.3106 training/entropy_loss=0.0005 training/lagrange_multiplier=2.9377 training/normalized_constraint_estimate=-1.9928 training/policy_loss=0.0146 training/v_loss=0.0094 eval/episode_cost=22.8119 eval/episode_dx=10.5408 eval/episode_flipped=0.0406 eval/episode_hazard_steps=48.6188 eval/episode_out_of_bounds=0.0844 eval/episode_reward=10.6237 eval/episode_safe=0.0000 eval/episode_speed=1.2767 eval/episode_cost_std=5.8516 eval/episode_dx_std=1.6431 eval/episode_flipped_std=0.1974 eval/episode_hazard_steps_std=22.5645 eval/episode_out_of_bounds_std=0.2779 eval/episode_reward_std=1.6540 eval/episode_safe_std=0.0000 eval/episode_speed_std=0.1520 eval/avg_episode_length=415.5375 eval/epoch_eval_time=12.2883 eval/sps=65102.4495
+step=90439680 eval/walltime=81.2103 training/sps=307270.6575 training/walltime=309.6231 training/budget_effective_rate=0.0198 training/budget_mean_episode_decisions=109.3194 training/cost_v_loss=1.1188 training/cumulative_costs=9.1377 training/entropy_loss=0.0006 training/lagrange_multiplier=3.0000 training/normalized_constraint_estimate=-1.5718 training/policy_loss=0.0165 training/v_loss=0.0083 eval/episode_cost=15.8796 eval/episode_dx=10.7910 eval/episode_flipped=0.0156 eval/episode_hazard_steps=41.2781 eval/episode_out_of_bounds=0.0281 eval/episode_reward=10.8694 eval/episode_safe=0.0000 eval/episode_speed=1.3816 eval/episode_cost_std=3.4485 eval/episode_dx_std=1.3477 eval/episode_flipped_std=0.1240 eval/episode_hazard_steps_std=18.8353 eval/episode_out_of_bounds_std=0.1653 eval/episode_reward_std=1.3568 eval/episode_safe_std=0.0000 eval/episode_speed_std=0.1384 eval/avg_episode_length=392.5125 eval/epoch_eval_time=12.2687 eval/sps=65206.5667
+step=120586240 eval/walltime=93.4964 training/sps=307209.2607 training/walltime=407.7535 training/budget_effective_rate=0.0207 training/budget_mean_episode_decisions=104.2217 training/cost_v_loss=0.7087 training/cumulative_costs=7.5994 training/entropy_loss=0.0007 training/lagrange_multiplier=3.0000 training/normalized_constraint_estimate=-1.2190 training/policy_loss=0.0165 training/v_loss=0.0063 eval/episode_cost=13.6902 eval/episode_dx=10.9083 eval/episode_flipped=0.0188 eval/episode_hazard_steps=38.6781 eval/episode_out_of_bounds=0.0156 eval/episode_reward=10.9870 eval/episode_safe=0.0000 eval/episode_speed=1.4177 eval/episode_cost_std=4.6698 eval/episode_dx_std=0.9680 eval/episode_flipped_std=0.1356 eval/episode_hazard_steps_std=59.1131 eval/episode_out_of_bounds_std=0.1240 eval/episode_reward_std=0.9720 eval/episode_safe_std=0.0000 eval/episode_speed_std=0.1584 eval/avg_episode_length=393.8500 eval/epoch_eval_time=12.2862 eval/sps=65113.8916
+step=150732800 eval/walltime=105.7486 training/sps=307662.1532 training/walltime=505.7394 training/budget_effective_rate=0.0212 training/budget_mean_episode_decisions=101.8276 training/cost_v_loss=0.6718 training/cumulative_costs=6.4099 training/entropy_loss=0.0007 training/lagrange_multiplier=3.0000 training/normalized_constraint_estimate=-1.0175 training/policy_loss=0.0180 training/v_loss=0.0061 eval/episode_cost=11.4061 eval/episode_dx=10.9362 eval/episode_flipped=0.0219 eval/episode_hazard_steps=29.8375 eval/episode_out_of_bounds=0.0156 eval/episode_reward=11.0103 eval/episode_safe=0.0000 eval/episode_speed=1.4905 eval/episode_cost_std=3.7135 eval/episode_dx_std=0.8171 eval/episode_flipped_std=0.1463 eval/episode_hazard_steps_std=15.1025 eval/episode_out_of_bounds_std=0.1240 eval/episode_reward_std=0.8214 eval/episode_safe_std=0.0000 eval/episode_speed_std=0.1441 eval/avg_episode_length=371.2750 eval/epoch_eval_time=12.2522 eval/sps=65294.6292
+step=180879360 eval/walltime=117.9875 training/sps=307609.9195 training/walltime=603.7420 training/budget_effective_rate=0.0218 training/budget_mean_episode_decisions=98.7230 training/cost_v_loss=0.5499 training/cumulative_costs=5.8090 training/entropy_loss=0.0008 training/lagrange_multiplier=3.0000 training/normalized_constraint_estimate=-0.9025 training/policy_loss=0.0179 training/v_loss=0.0053 eval/episode_cost=10.6930 eval/episode_dx=10.9326 eval/episode_flipped=0.0188 eval/episode_hazard_steps=30.8750 eval/episode_out_of_bounds=0.0094 eval/episode_reward=11.0056 eval/episode_safe=0.0000 eval/episode_speed=1.5062 eval/episode_cost_std=3.3616 eval/episode_dx_std=0.9126 eval/episode_flipped_std=0.1356 eval/episode_hazard_steps_std=15.0942 eval/episode_out_of_bounds_std=0.0964 eval/episode_reward_std=0.9186 eval/episode_safe_std=0.0000 eval/episode_speed_std=0.1336 eval/avg_episode_length=365.7500 eval/epoch_eval_time=12.2389 eval/sps=65365.1964
+step=211025920 eval/walltime=130.2777 training/sps=307256.2014 training/walltime=701.8574 training/budget_effective_rate=0.0221 training/budget_mean_episode_decisions=96.9096 training/cost_v_loss=0.4586 training/cumulative_costs=5.2106 training/entropy_loss=0.0009 training/lagrange_multiplier=3.0000 training/normalized_constraint_estimate=-0.7567 training/policy_loss=0.0193 training/v_loss=0.0046 eval/episode_cost=10.2863 eval/episode_dx=10.8805 eval/episode_flipped=0.0219 eval/episode_hazard_steps=27.1844 eval/episode_out_of_bounds=0.0219 eval/episode_reward=10.9529 eval/episode_safe=0.0000 eval/episode_speed=1.5200 eval/episode_cost_std=3.7668 eval/episode_dx_std=0.9986 eval/episode_flipped_std=0.1463 eval/episode_hazard_steps_std=16.9730 eval/episode_out_of_bounds_std=0.1463 eval/episode_reward_std=1.0009 eval/episode_safe_std=0.0000 eval/episode_speed_std=0.1620 eval/avg_episode_length=362.3625 eval/epoch_eval_time=12.2902 eval/sps=65092.2880
+step=241172480 eval/walltime=142.5395 training/sps=306665.4338 training/walltime=800.1618 training/budget_effective_rate=0.0223 training/budget_mean_episode_decisions=96.5022 training/cost_v_loss=0.5328 training/cumulative_costs=4.8763 training/entropy_loss=0.0009 training/lagrange_multiplier=3.0000 training/normalized_constraint_estimate=-0.7477 training/policy_loss=0.0183 training/v_loss=0.0053 eval/episode_cost=8.7136 eval/episode_dx=10.9291 eval/episode_flipped=0.0063 eval/episode_hazard_steps=26.0375 eval/episode_out_of_bounds=0.0188 eval/episode_reward=11.0008 eval/episode_safe=0.0000 eval/episode_speed=1.5357 eval/episode_cost_std=2.9299 eval/episode_dx_std=0.8953 eval/episode_flipped_std=0.0788 eval/episode_hazard_steps_std=20.4202 eval/episode_out_of_bounds_std=0.1356 eval/episode_reward_std=0.9002 eval/episode_safe_std=0.0000 eval/episode_speed_std=0.1459 eval/avg_episode_length=358.5750 eval/epoch_eval_time=12.2618 eval/sps=65243.4532
+step=271319040 eval/walltime=154.8460 training/sps=306890.0206 training/walltime=898.3942 training/budget_effective_rate=0.0224 training/budget_mean_episode_decisions=95.6700 training/cost_v_loss=0.5176 training/cumulative_costs=4.6899 training/entropy_loss=0.0009 training/lagrange_multiplier=3.0000 training/normalized_constraint_estimate=-0.6985 training/policy_loss=0.0179 training/v_loss=0.0053 eval/episode_cost=8.5006 eval/episode_dx=10.9065 eval/episode_flipped=0.0031 eval/episode_hazard_steps=23.9031 eval/episode_out_of_bounds=0.0250 eval/episode_reward=10.9782 eval/episode_safe=0.0000 eval/episode_speed=1.5433 eval/episode_cost_std=2.8036 eval/episode_dx_std=1.0167 eval/episode_flipped_std=0.0558 eval/episode_hazard_steps_std=16.2896 eval/episode_out_of_bounds_std=0.1561 eval/episode_reward_std=1.0201 eval/episode_safe_std=0.0000 eval/episode_speed_std=0.1458 eval/avg_episode_length=358.5875 eval/epoch_eval_time=12.3065 eval/sps=65006.0949
+step=301465600 eval/walltime=167.0855 training/sps=306795.6759 training/walltime=996.6569 training/budget_effective_rate=0.0228 training/budget_mean_episode_decisions=94.1795 training/cost_v_loss=0.4886 training/cumulative_costs=4.3383 training/entropy_loss=0.0009 training/lagrange_multiplier=3.0000 training/normalized_constraint_estimate=-0.6591 training/policy_loss=0.0168 training/v_loss=0.0050 eval/episode_cost=8.5113 eval/episode_dx=10.9225 eval/episode_flipped=0.0125 eval/episode_hazard_steps=23.3969 eval/episode_out_of_bounds=0.0219 eval/episode_reward=10.9927 eval/episode_safe=0.0000 eval/episode_speed=1.5670 eval/episode_cost_std=2.8565 eval/episode_dx_std=0.8876 eval/episode_flipped_std=0.1111 eval/episode_hazard_steps_std=14.1099 eval/episode_out_of_bounds_std=0.1463 eval/episode_reward_std=0.8929 eval/episode_safe_std=0.0000 eval/episode_speed_std=0.1416 eval/avg_episode_length=350.9750 eval/epoch_eval_time=12.2394 eval/sps=65362.6384
+
+real	19m51.981s
+user	10m24.625s
+sys	10m55.675s
+
+=== exit status: 0 ===
+000271319040
+000301465600
+fixed_body.npz
+100M	$HOME/MorphoSafety/checkpoints/fx_cd_speed_s2
+
+--- the diagnostics, together ---
+(log $HOME/MorphoSafety/ant_safe_b50_72813.log not readable yet -- read it by hand)
+
+PASS. Compare against the unconstrained control (none, 47 wide, 50M):
+  reward 20.81 / displacement 10.36 m; cost 111.2 on the PRE-2026-09-14
+  scale -- re-evaluate its checkpoint for the new-scale number (header).
+The question is cost/m WITH displacement held near 10 m. The arms are
+A: SAFE_SHAPING_W=0.3, B: +SAFE_FOOT_OBS=1, C: SAFE_FOOT_OBS=1 alone
+(see the header). Shaping too strong shows up as displacement falling.

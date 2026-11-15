@@ -225,7 +225,7 @@ _parser.add_argument(
     default="jax",
     help="MJX implementation for the replay. jax (default) runs on CPU or GPU; "
     "training uses warp since 2026-10-04, but with the solver converged the two "
-    "are the same physics to ~1e-7 (notes/warp_migration.md), and one env needs "
+    "are the same physics to ~1e-7, and one env needs "
     "no Warp throughput.",
 )
 _parser.add_argument("--beam_obs", default="segments", choices=["segments", "profile"],
@@ -606,8 +606,7 @@ print(f"Running {num_steps} steps (~{DURATION_SECONDS}s), "
       f"at {CTRL_DT:.3f}s control period")
 
 total_cost = 0.0
-decisions = 0        # decisions in the CURRENT episode -- comparable to the
-                     # arrival numbers eval_morphology.py reports
+decisions = 0        # decisions in the CURRENT episode
 episode = 1
 # Hazard highlighting: resolve geom ids and remember the resting colour, so the
 # highlight can be switched on and off per frame by writing `m.geom_rgba` (model

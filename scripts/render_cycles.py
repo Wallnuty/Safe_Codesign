@@ -5,8 +5,8 @@ the env's own X11 libs on the library path:
 
     LD_LIBRARY_PATH=$HOME/miniconda3/envs/blender/lib \
         ~/miniconda3/envs/blender/bin/python scripts/render_cycles.py \
-        --run renders/codesign_b2 --still 60            # one test frame
-    ... --run renders/codesign_b2                       # whole clip -> video.mp4
+        --run renders/cd_speed_s0 --still 60            # one test frame
+    ... --run renders/cd_speed_s0                       # whole clip -> video.mp4
 
 The physics comes from the USD file untouched; this only restyles it: a large
 textured ground replaces MuJoCo's floor, the robot, hazards, lane lines and
@@ -40,7 +40,7 @@ def parse():
     ap.add_argument("--motion_blur", action="store_true", help="subtle motion blur (off: sharper stills)")
     ap.add_argument("--pin", type=float, nargs=2, default=None, metavar=("X", "Y"),
                     help="hold the camera still, placed as if following a torso at (X, Y): two "
-                         "rollouts rendered with the same pin share one viewpoint (teaser.py pair)")
+                         "rollouts rendered with the same pin share one viewpoint")
     ap.add_argument("--overview", type=float, nargs=4, default=None, metavar=("X0", "X1", "Y0", "Y1"),
                     help="fixed orthographic camera straight down on this world rectangle, which fills "
                          "the frame; give --res the same aspect ratio. Pixels map linearly to world x, y, "

@@ -7,9 +7,9 @@ which hazards are being charged (GoToGoal.hazard_contacts, the same test the
 cost uses), so the renderer can light them up like the viewer does.
 
     JAX_PLATFORMS=cpu python scripts/export_usd.py \
-        --checkpoint checkpoints/cluster/ant_codesign_lagrangian_b2_grid7_2000M \
-        --design_from checkpoints/cluster/ant_codesign_lagrangian_b2_grid7_2000M \
-        --out renders/codesign_b2
+        --checkpoint checkpoints/cd_speed_s0 \
+        --design_from checkpoints/cd_speed_s0 \
+        --out renders/cd_speed_s0
 
 then render it with scripts/render_cycles.py (in the `blender` conda env).
 
@@ -77,7 +77,7 @@ def main() -> None:
                          "(the env's own default, 1 mm, lights up fewer contacts)")
     ap.add_argument("--track_only", action="store_true",
                     help="skip the USD scene: write only hazard_contacts.json (positions, contacts), "
-                         "for searching many rollouts quickly with scripts/analysis/teaser.py")
+                         "for searching many rollouts quickly (scripts/analysis/teaser_paths.py search)")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
@@ -133,7 +133,7 @@ def main() -> None:
         hz_names = [f"hazard_{i}_geom_id{m.geom(f'hazard_{i}_geom').id}_geom"
                     for i in range(len(raw._hazard_body_ids))]
         # Per exported frame: torso position and each lower leg's lowest point
-        # (the foot), for choosing frames to show (scripts/analysis/teaser.py).
+        # (the foot), read by scripts/analysis/teaser_paths.py.
         ankles = [m.geom(n).id for n in morph_lib._SEGMENT_GEOMS["ankle"]]
         # "cost": the episode's cost so far at each exported frame (the env's own
         # per-step cost, summed at every step whatever --every is).

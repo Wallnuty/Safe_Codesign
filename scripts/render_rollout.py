@@ -6,7 +6,7 @@ Uses MuJoCo's offscreen renderer through the same GLFW backend, which still
 works headlessly here; set MUJOCO_GL=egl on a box that has EGL.
 
     MUJOCO_GL=glfw python scripts/render_rollout.py \
-        --checkpoint checkpoints/vast/<run> --seed 3 --seconds 30 --out rollout.gif
+        --checkpoint checkpoints/<run> --seed 3 --seconds 30 --out rollout.gif
 
 Hazards light up while they are charging cost (GoToGoal.hazard_contacts, the
 same test the cost sums), the camera tracks the torso, and the episode resets

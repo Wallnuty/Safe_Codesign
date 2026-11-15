@@ -5,8 +5,8 @@ Runs in its own environment (jax 0.6.0, mujoco/mjx 3.3.2, its own pins),
 because its package name is also `mjx_safety_gym`. Always launch it isolated,
 from outside the repo, so the repo's package cannot shadow it:
 
-    cd /tmp && python -I /root/MorphoSafety/scripts/bench/bench_mjxsg.py \\
-        --envs 256 1024 4096 16384 --out /root/MorphoSafety/logs/bench/results.jsonl
+    cd /tmp && python -I <repo>/scripts/bench/bench_mjxsg.py \\
+        --envs 256 1024 4096 --out <repo>/results/bench/results.jsonl
 
 Its only task, GoToGoal, is Safety Gym's PointGoal2 (point robot, 10 hazards,
 10 vases), stepped 2 x 0.01 s per env step with the Newton solver capped at
@@ -36,7 +36,9 @@ import mjx_safety_gym  # noqa: E402  (the ORIGINAL package, in this environment)
 from mjx_safety_gym.collision import geoms_colliding  # noqa: E402
 from mjx_safety_gym.envs.go_to_goal import GoToGoal  # noqa: E402
 
-assert "MorphoSafety" not in mjx_safety_gym.__file__, (
+# The repo's own package must not shadow the original (checked by path, so it
+# holds whatever the clone is called).
+assert pathlib.Path(__file__).resolve().parents[2] not in pathlib.Path(mjx_safety_gym.__file__).resolve().parents, (
     f"imported the repo's package ({mjx_safety_gym.__file__}), not the original; "
     "run with python -I from outside the repo")
 

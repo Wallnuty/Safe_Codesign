@@ -32,15 +32,11 @@ nominal crossings, 12 hazard-free): contact dynamics amplify float differences
 between lanes, so use several episodes there too. On random fields seeds also
 redraw the hazards.
 
-Runs on either stack. For runs trained before the Warp migration use env
-mjx-safety-gym, whose package is the pre-warp checkout, so the physics is the
-one the run trained on:
+The paper's evaluation of a run (experiments/evaluate.sh): 3 seeds x 128 envs x
+4 episodes = 1,536 episodes on fresh random layouts.
 
-    ~/miniconda3/envs/mjx-safety-gym/bin/python scripts/eval_design.py \\
-        --run checkpoints/cluster/ant_codesign_lagrangian_b2_grid7_2000M --budget 2
-    ... --hazard_size 0.23          # the bigger-hazard run
-    ... --hazard_placement random   # the random-field run
-    ... --run checkpoints/vast/ant_minefield_final_eps2_b0_250M --budget 0   # nominal
+    python scripts/eval_design.py --run checkpoints/cd_speed_s0 --budget 2 \\
+        --hazard_placement random --seeds 0 1 2 --json logs/paper/eval/cd_speed_s0.json
 """
 from __future__ import annotations
 

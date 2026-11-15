@@ -1,7 +1,7 @@
 """Which MJX implementation builds models and data: MuJoCo Warp or MJX-JAX.
 
-TRAINING DEFAULTS TO 'warp' SINCE 2026-10-04 (train_ppo --impl; see
-notes/warp_migration.md): 5.3x training throughput on the laptop RTX 4050 and
+TRAINING DEFAULTS TO 'warp' SINCE 2026-10-04 (train_ppo --impl):
+5.3x training throughput on the laptop RTX 4050 and
 3.1-3.3x on a 3090, with the constraint solver run to convergence, and the same
 physics as MJX-JAX to ~1e-7. Everything else -- main.py, replay, render and
 eval scripts -- defaults to 'jax' here: it runs on CPU (Warp needs a CUDA GPU)
