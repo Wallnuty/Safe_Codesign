@@ -33,7 +33,9 @@
 \definecolor{ink}{HTML}{0B0B0B}
 \definecolor{ink2}{HTML}{52514E}
 \definecolor{ACMRed}{cmyk}{0,0.90,0.86,0}  % the method diagram's constraint frames (acmart's)
-\newcommand{\coderepo}{https://github.com/Wallnuty/MorphoSafety}
+\newcommand{\coderepo}{https://github.com/Wallnuty/Safe_Codesign}
+% The same URL as printable text (the underscore is a special character in TeX).
+\newcommand{\coderepotext}{\expandafter\detokenize\expandafter{\coderepo}}
 
 % A block: navy title bar over a white body, at (x, y) mm from the top left, w x h mm.
 \tcbset{pblock/.style={enhanced, colback=white, colframe=witsnavy, colbacktitle=witsnavy,
@@ -144,7 +146,7 @@ Ranking safe bodies first evolves small, slow bodies like the ball-shaped one.\p
 [3]~K.~Deb. An efficient constraint handling method for genetic algorithms. CMAME 2000.\quad
 [4]~Google DeepMind and NVIDIA. MuJoCo Warp. 2025.\par
 \vspace{0.4mm}
-Code: \coderepo\qquad Thanks to the University of the Witwatersrand for the GPU cluster this work ran on.\par}
+Code: \coderepotext\qquad Thanks to the University of the Witwatersrand for the GPU cluster this work ran on.\par}
 \end{textblock}
 
 \end{document}

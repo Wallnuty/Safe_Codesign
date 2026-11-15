@@ -57,7 +57,7 @@ evolve = ["pymoo==0.6.2"]
 render = ["usd-core==24.11"]
 
 [project.urls]
-Homepage = "https://github.com/Wallnuty/MorphoSafety"
+Homepage = "https://github.com/Wallnuty/Safe_Codesign"
 Upstream = "https://github.com/mvdhart/mjx-safety-gym"
 
 [tool.setuptools]
