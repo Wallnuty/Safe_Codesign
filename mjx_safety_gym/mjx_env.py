@@ -24,8 +24,8 @@ def step(
     action: jax.Array,
     n_substeps: int = 1,
 ) -> mjx.Data:
-    if backend.active() == "toposim":
-        return _toposim_step(model, data, action, n_substeps)
+    if backend.active() == "phyla":
+        return _phyla_step(model, data, action, n_substeps)
 
     def single_step(data, _):
         # jax.debug.print("Before replacing ctrl: {x}", x=data.ctrl)
@@ -37,10 +37,10 @@ def step(
     return jax.lax.scan(single_step, data, (), n_substeps)[0]
 
 
-def _toposim_step(model: mjx.Model, data: mjx.Data, action: jax.Array, n_substeps: int) -> mjx.Data:
-    """`step` through TopologySimulator (backend 'toposim'): the same calls per world, inside
+def _phyla_step(model: mjx.Model, data: mjx.Data, action: jax.Array, n_substeps: int) -> mjx.Data:
+    """`step` through Phyla (backend 'phyla'): the same calls per world, inside
     the same vmap; the data stays an MJX-JAX container, of which the robot's rows are filled."""
-    physics, rows = backend.toposim_physics(model)
+    physics, rows = backend.phyla_physics(model)
     body, geom, site, sensor = rows["body"], rows["geom"], rows["site"], rows["sensor"]
 
     def single_step(data, _):

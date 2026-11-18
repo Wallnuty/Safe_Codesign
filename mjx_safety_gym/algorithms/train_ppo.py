@@ -1394,7 +1394,7 @@ def build_argparser() -> argparse.ArgumentParser:
         help="MJX implementation. Unset = warp (MuJoCo Warp, the default since "
         "2026-10-04: 3-5x faster training, needs a CUDA GPU). jax = MJX-JAX, "
         "what every earlier run used; works on CPU. Same physics to ~1e-7 when "
-        "the solver converges. toposim = TopologySimulator (opt-in; run with "
+        "the solver converges. phyla = the Phyla simulator (opt-in; run with "
         "TopologySimulator/.venv/bin/python). See mjx_safety_gym/backend.py.",
     )
     parser.add_argument(
@@ -1964,7 +1964,7 @@ def configure_backend(args: argparse.Namespace) -> str:
         contacts_per_world=getattr(args, "warp_contacts_per_env", None),
         njmax=getattr(args, "warp_njmax", None),
     )
-    if impl in ("warp", "toposim") and jax.default_backend() != "gpu":
+    if impl in ("warp", "phyla") and jax.default_backend() != "gpu":
         raise SystemExit(
             f"--impl {impl} needs a CUDA GPU, but JAX is on {jax.default_backend()}. "
             "Pass --impl jax to run on CPU.")

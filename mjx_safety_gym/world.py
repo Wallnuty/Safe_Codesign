@@ -45,7 +45,7 @@ def apply_integrator(spec: mj.MjSpec, integrator: str | None) -> None:
     already integrates implicitly). A single open-loop distance is a weak
     measure, though: these trajectories are chaotic.
 
-    Accuracy, measured 2026-11-18 (TopologySimulator's
+    Accuracy, measured 2026-11-18 (Phyla's
     bench/integrator_accuracy.py: 210 states along open-loop trots, each
     advanced one control step of 0.02 s and compared with RK4 at dt 0.01/128,
     which has converged). Median torso position error and relative velocity

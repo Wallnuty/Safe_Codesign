@@ -19,11 +19,11 @@ Every env builds its MJX model and data through `put_model` / `make_data`
 here, so the backend is chosen in ONE place and must be chosen BEFORE any env
 is constructed (the model is put on the device in the env's __init__).
 
-'toposim' (opt-in, 2026-11-18): physics by TopologySimulator
+'phyla' (opt-in, 2026-11-18; named toposim until then): physics by Phyla
 (~/MorphologyResearch/TopologySimulator, its own venv: run training with
 TopologySimulator/.venv/bin/python). Envs keep MJX-JAX models and data as
-containers; `mjx_env.step` steps the robot through toposim and copies back its
-state, poses and the sensors toposim computes. Mocap bodies (hazards, goal,
+containers; `mjx_env.step` steps the robot through phyla and copies back its
+state, poses and the sensors phyla computes. Mocap bodies (hazards, goal,
 markers) keep the poses `reset` gave them. Not for per-env models (co-design)
 yet: those raise.
 """
@@ -33,7 +33,7 @@ import os
 
 from mujoco import mjx
 
-IMPLS = ("warp", "jax", "toposim")
+IMPLS = ("warp", "jax", "phyla")
 
 _config = {
     # Library default jax (runs anywhere); the trainer configures warp.
@@ -72,49 +72,49 @@ def active() -> str:
     return _config["impl"]
 
 
-_TOPOSIM_HOST = {}    # id(container model) -> (container model, host MjModel)
-_TOPOSIM_STEP = {}    # id(host MjModel) -> (world step, rows toposim fills)
+_PHYLA_HOST = {}    # id(container model) -> (container model, host MjModel)
+_PHYLA_STEP = {}    # id(host MjModel) -> (world step, rows phyla fills)
 
 
 def put_model(m):
-    if active() == "toposim":
+    if active() == "phyla":
         mx = mjx.put_model(m, impl="jax")
-        _TOPOSIM_HOST[id(mx)] = (mx, m)       # holding mx keeps its id unique
+        _PHYLA_HOST[id(mx)] = (mx, m)       # holding mx keeps its id unique
         return mx
     return mjx.put_model(m, impl=active())
 
 
-def toposim_physics(model):
-    """For the 'toposim' backend: one world's step (inside vmap) for an env's model, and the
+def phyla_physics(model):
+    """For the 'phyla' backend: one world's step (inside vmap) for an env's model, and the
     rows of the data arrays it fills: bodies, geoms and sites not on mocap bodies, and the
-    sensordata entries of the sensors toposim computes."""
-    entry = _TOPOSIM_HOST.get(id(model))
+    sensordata entries of the sensors phyla computes."""
+    entry = _PHYLA_HOST.get(id(model))
     if entry is None:
         raise RuntimeError(
-            "--impl toposim: this model was not made by backend.put_model, or is a per-env model "
-            "(co-design), which the toposim backend does not support yet")
+            "--impl phyla: this model was not made by backend.put_model, or is a per-env model "
+            "(co-design), which the phyla backend does not support yet")
     _, m = entry
-    if id(m) not in _TOPOSIM_STEP:
+    if id(m) not in _PHYLA_STEP:
         import numpy as np
-        import toposim
-        from toposim import jax_bridge
+        import phyla
+        from phyla import jax_bridge
 
         fixed = np.zeros(m.nbody, bool)
         for b in range(1, m.nbody):
             fixed[b] = m.body_mocapid[b] >= 0 or fixed[m.body_parentid[b]]
-        kinds = toposim.compile_design(m).fields["sensor_kind"]
+        kinds = phyla.compile_design(m).fields["sensor_kind"]
         rows = {"body": np.where(~fixed)[0], "geom": np.where(~fixed[m.geom_bodyid])[0],
                 "site": np.where(~fixed[m.site_bodyid])[0],
                 "sensor": np.where(np.repeat(kinds >= 0, m.sensor_dim))[0]}
-        _TOPOSIM_STEP[id(m)] = (jax_bridge.world_step(m), rows)
-    return _TOPOSIM_STEP[id(m)]
+        _PHYLA_STEP[id(m)] = (jax_bridge.world_step(m), rows)
+    return _PHYLA_STEP[id(m)]
 
 
 def make_data(model, mj_model):
     """`mj_model` (the host MjModel) is required by Warp: its make_data only
     accepts a mujoco.MjModel and uses it for sizes alone, so any compiled
     variant of the same structure works (per-env bodies included)."""
-    if active() in ("jax", "toposim"):
+    if active() in ("jax", "phyla"):
         return mjx.make_data(model, impl="jax")
     return mjx.make_data(
         mj_model,
