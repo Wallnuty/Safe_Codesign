@@ -40,10 +40,26 @@ def apply_integrator(spec: mj.MjSpec, integrator: str | None) -> None:
     RK4 and 0.770 m under implicitfast (~25% less), though passive settling is
     near-identical (equilibrium torso height 0.159 vs 0.161 m, max trajectory
     deviation 0.0225 m) and neither shows instability. implicitfast and euler
-    agree with each other to the digits printed. Standard practice would pair a
-    single-evaluation integrator with a smaller timestep; implicitfast at
-    dt=0.005 would still be ~2x cheaper than RK4 at dt=0.01 and more accurate
-    than either -- untested here.
+    agree with each other to the digits printed (for this ant they are the same
+    method: its only velocity-dependent force is joint damping, which euler
+    already integrates implicitly). A single open-loop distance is a weak
+    measure, though: these trajectories are chaotic.
+
+    Accuracy, measured 2026-11-18 (TopologySimulator's
+    bench/integrator_accuracy.py: 210 states along open-loop trots, each
+    advanced one control step of 0.02 s and compared with RK4 at dt 0.01/128,
+    which has converged). Median torso position error and relative velocity
+    error, with the force evaluations per simulated second:
+        RK4          dt 0.01    (400)  0.18 mm   1.4%   <- shipped
+        implicitfast dt 0.01    (100)  1.78 mm  10%
+        implicitfast dt 0.005   (200)  0.63 mm   2.6%
+        implicitfast dt 0.0025  (400)  0.30 mm   1.3%
+    So at the shipped timestep implicitfast is ~10x less accurate, and it
+    matches RK4 only at a quarter of the timestep, which costs as many force
+    evaluations: switching buys speed only by accepting larger integration
+    error. (The earlier guess here, that implicitfast at dt=0.005 would be
+    cheaper AND more accurate than RK4 at 0.01, was wrong: it is ~3.5x less
+    accurate.)
 
     Applied to the MjSpec rather than the compiled model so that every compile
     path picks it up identically: GoToGoal.__init__ and morphology.py's
