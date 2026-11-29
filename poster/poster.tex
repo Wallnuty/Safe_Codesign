@@ -1,14 +1,15 @@
-%% A3 landscape poster: Safe Co-Design (2026-11-13). Style from the lab template
-%% (poster/examples/Template.pptx): Wits navy bands and section bars, gold title,
-%% Helvetica (TeX Gyre Heros), the Wits and RAIL logos taken from the template.
+%% A3 landscape poster: Safe Co-Design, printed at A1 (exactly 2x) for Wits Innovation Day 2026
+%% (2026-11-13; rearranged 2026-11-24 to add the paper's Algorithm 1). Style from the lab template
+%% (poster/examples/Template.pptx): Wits navy bands and section bars, gold title, Helvetica (TeX
+%% Gyre Heros), the Wits and RAIL logos taken from the template.
 %%
 %%   cd MorphoSafety && ~/miniconda3/envs/mjx-warp/bin/python poster/make_figures.py
 %%   cd poster && ~/miniconda3/envs/latex/bin/tectonic -X compile poster.tex
 %%
-%% Figures are the paper's own (../paper/gecco_draft/figures, ../paper/results),
-%% except the poster versions make_figures.py writes into assets/. Every number
-%% here is from the paper's Table 2 and text. Layout: absolute positions in mm
-%% (textpos); everything stays 6 mm inside the paper edge for office printers.
+%% Figures are the paper's own (../paper/gecco_draft/figures, ../paper/results), except the
+%% cropped task still make_figures.py writes into assets/. Every number here is from the paper's
+%% Table 2 and text. Layout: absolute positions in mm (textpos), two rows on one grid; everything
+%% stays 6 mm inside the paper edge for office printers.
 \documentclass[11pt]{article}
 \usepackage[paperwidth=420mm,paperheight=297mm,margin=0mm]{geometry}
 \usepackage{fontspec}
@@ -21,6 +22,18 @@
 \usepackage[most]{tcolorbox}
 \usepackage[absolute,overlay]{textpos}
 \usepackage{qrcode}
+\usepackage[noend]{algpseudocode}  % as the paper's algorithm
+\usepackage{etoolbox}
+% With noend, algorithmicx sets each unprinted end of a loop or an if as an empty line, lowered
+% by the depth of the line above it, so the line after it sits a little low. The package's own
+% fix, commented out in its source, applied:
+\makeatletter
+\patchcmd{\ALG@doentity}{\item[]\nointerlineskip}{\item[]\vskip-\prevdepth\nointerlineskip}{}%
+  {\PackageWarningNoLine{poster}{could not patch algorithmicx's line spacing}}
+\makeatother
+% The line numbers get a box 1.2 em wide; at this size "10:" to "17:" are wider, which pushed
+% lines 10-17 0.6 mm right of lines 1-9. A zero-width box, right-aligned, keeps every line in step.
+\algrenewcommand\alglinenumber[1]{\makebox[0pt][r]{\footnotesize #1:}}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 \setlength{\TPHorizModule}{1mm}
@@ -37,6 +50,11 @@
 % The same URL as printable text (the underscore is a special character in TeX).
 \newcommand{\coderepotext}{\expandafter\detokenize\expandafter{\coderepo}}
 
+% The QR code: the code repository. The printed poster points it at the author's Innovation Day
+% assessment page instead: poster_print.tex (gitignored, as the link holds a student number)
+% defines \qrlink and then inputs this file.
+\providecommand{\qrlink}{\coderepo}
+
 % A block: navy title bar over a white body, at (x, y) mm from the top left, w x h mm.
 \tcbset{pblock/.style={enhanced, colback=white, colframe=witsnavy, colbacktitle=witsnavy,
   coltitle=white, fonttitle=\bfseries\fontsize{14}{16}\selectfont, boxrule=0.5mm, arc=1.5mm,
@@ -46,15 +64,17 @@
   \begin{textblock}{#3}(#1,#2)
   \begin{tcolorbox}[pblock, height=#4mm, title={#5}]#6\end{tcolorbox}
   \end{textblock}}
-% A headline number with its explanation, gold bar on the left.
-\newcommand{\stat}[2]{%
+\newcommand{\statnumfont}{\fontsize{21}{23}\selectfont}
+\newcommand{\stattextfont}{\fontsize{8.5}{10.2}\selectfont}
+% A headline number with its explanation, gold bar on the left. [#1]: more tcolorbox options.
+\newcommand{\stat}[3][]{%
   \begin{tcolorbox}[enhanced, colback=black!4, colframe=black!4, borderline west={1.2mm}{0mm}{witsgold},
-    arc=1mm, left=2.6mm, right=1.5mm, top=1.2mm, bottom=1.2mm, boxsep=0mm, before skip=0mm, after skip=2.2mm]
-  {\color{witsnavy}\bfseries\fontsize{21}{23}\selectfont #1}\par\vspace{0.4mm}%
-  {\raggedright\fontsize{8.5}{10.2}\selectfont\color{ink2} #2\par}
+    arc=1mm, left=2.6mm, right=1.5mm, top=1.2mm, bottom=1.2mm, boxsep=0mm, before skip=0mm, after skip=2.2mm, #1]
+  {\color{witsnavy}\bfseries\statnumfont #2}\par\vspace{0.4mm}%
+  {\raggedright\stattextfont\color{ink2} #3\par}
   \end{tcolorbox}}
 % One body of the lineup: all at one scale, so the sizes compare.
-\newcommand{\lineupscale}{0.205}
+\newcommand{\lineupscale}{0.165}  % two by two in a 78 mm block, the bodies need room in height
 \newlength{\bodywd}
 \newcommand{\body}[3]{%
   \sbox0{\includegraphics[scale=\lineupscale]{method_body_#1.png}}%
@@ -72,13 +92,13 @@
 \begin{textblock}{300}(13,9.5)
 {\color{witsgold}\bfseries\fontsize{25}{29}\selectfont Safe Co-Design: Optimising Robot Morphology\\and Controller under a Safety Budget\par}
 \vspace{2.2mm}
-{\color{white}\fontsize{14}{16}\selectfont\bfseries Sam Snyman\quad\mdseries\fontsize{12}{14}\selectfont University of the Witwatersrand, Johannesburg, South Africa\par}
+{\color{white}\fontsize{14}{16}\selectfont\bfseries Sam Snyman\quad\mdseries\fontsize{12}{14}\selectfont Supervisor: Geraud Nangue Tasse\quad\textperiodcentered\quad University of the Witwatersrand, Johannesburg, South Africa\par}
 \end{textblock}
 \begin{textblock}{18}(325,10)\includegraphics[height=26mm]{wits.png}\end{textblock}
 \begin{textblock}{26}(349,10)\includegraphics[height=26mm]{rail.png}\end{textblock}
 \begin{textblock}{28}(381,9)
 \begin{tikzpicture}
-\node[fill=white, rounded corners=1.5mm, inner sep=1.6mm] {\qrcode[height=24.5mm]{\coderepo}};
+\node[fill=white, rounded corners=1.5mm, inner sep=1.6mm] {\qrcode[height=24.5mm]{\qrlink}};
 \end{tikzpicture}
 \end{textblock}
 
@@ -90,53 +110,84 @@
 \end{tikzpicture}
 \end{textblock}
 
-%% ------------------------------------------------------------------ column 1
-\pblock{6}{59}{132}{104}{Why the body matters}{%
+%% Two rows on one grid: 110 mm (Why, hero, Safety) and 108 mm (How, algorithm, results).
+%% ------------------------------------------------------------------ top row
+\pblock{6}{59}{132}{110}{Why the body matters}{%
 Safe reinforcement learning keeps a robot's cost, such as stepping in hazards, under a budget, but always trains the controller of a fixed body.
-Yet long legs could turn \emph{walking around} a hazard into \emph{stepping over} it.
-
+Yet long legs could turn \emph{walking around} a hazard into \emph{stepping over} it.\par
+\vspace{1.2mm}  % the block has room to spare: it goes between the parts
 {\bfseries Can we design the body and its controller together, under a safety budget, to get robots that are faster \emph{and} safer?\par}
-\vspace{0.6mm}
-\includegraphics[width=\linewidth]{task_still.png}\par\vspace{-0.6mm}
+\vspace{3.4mm}
+\includegraphics[width=\linewidth]{task_still.png}\par\vspace{0.6mm}
 {\fontsize{9}{10.8}\selectfont\color{ink2} The task: a Safety-Gymnasium ant~[2] crosses an 11\,m corridor of 20 random hazards (blue); a foot inside one costs, as does falling over or leaving the corridor, with a budget of 2 per crossing. Here, an evolved ant straddles a hazard.\par}}
 
-\pblock{6}{168}{132}{114}{How co-design works}{%
-{\fontsize{6}{7.5}\selectfont  % the diagram was laid out at acmart's sizes: keep its proportions
-\renewcommand{\scriptsize}{\fontsize{6}{7.5}\selectfont}\renewcommand{\footnotesize}{\fontsize{7}{8.5}\selectfont}%
-\centering\resizebox{0.86\linewidth}{!}{\input{../paper/gecco_draft/figures/method_diagram.tex}}\par}
-\vspace{1.2mm}
-{\fontsize{10}{12.2}\selectfont One controller sees each body's design and trains on 64 bodies at once on one GPU with MuJoCo Warp~[4], building on Schaff et~al.~[1].
-The budget enters twice ({\color{ACMRed}red}): a price on cost for each family of bodies, and ranking bodies within the budget first~[3].\par}}
-
-%% ------------------------------------------------------------------ hero, columns 2-3
-\pblock{144}{59}{270}{143}{One hazard field, three bodies}{%
-{\centering\includegraphics[width=0.965\linewidth]{figures/teaser_paths.png}\par}
+\pblock{144}{59}{186}{110}{One hazard field, three bodies}{%
+{\centering\includegraphics[height=72mm]{figures/teaser_paths.png}\par}
 \vspace{0.4mm}
 {\fontsize{9.5}{11.4}\selectfont\color{ink2} Seen from above as each ant reaches the finish line: dots trace its torso, red crosses mark a foot entering a hazard (blue disc).
 The long-legged ant evolved with speed ranking is fastest and enters fewer hazards than the standard ant, walking over some; the compact ant evolved with feasibility-first ranking enters none, threading between them, but takes more than twice as long.
 The layout is a typical one: each ant's count is close to its average over 84 layouts (7.5, 4.9 and 0.5).\par}}
 
-%% ------------------------------------------------------------------ results
-\pblock{144}{207}{132}{75}{Faster \emph{and} safer}{%
-\begin{minipage}[t]{41mm}\vspace{0pt}
-\stat{35\%}{\textbf{faster} than the standard ant, with equal training}
-\stat{32\%}{\textbf{lower cost}, with equal training}
-\stat{85\%}{of environments \textbf{within budget} with feasibility-first ranking}
-\end{minipage}\hfill
-\begin{minipage}[t]{80mm}\vspace{0pt}
-\includegraphics[width=\linewidth]{speed_vs_cost_poster.pdf}
-\end{minipage}}
-
-\pblock{282}{207}{132}{75}{Safety shapes the body}{%
-{\centering
-\body{standard}{Standard ant}{42\,kg}\hfill
-\body{cd_speed_s2}{Speed ranking}{safe, 46\,kg}\hfill
-\body{cd_unc_s0}{No constraint}{77\,kg}\hfill
-\body{cd_ff_s1}{Feasibility first}{safe, 41\,kg}\par}
-\vspace{1.4mm}
-{\fontsize{10}{12.2}\selectfont Without the safety constraint, co-design grows heavy bodies with thick shins (61--97\,kg).
+\pblock{336}{59}{78}{110}{Safety shapes the body}{%
+{\centering  % two by two
+\makebox[0.5\linewidth]{\body{standard}{Standard ant}{42\,kg}}%
+\makebox[0.5\linewidth]{\body{cd_speed_s2}{Speed ranking}{safe, 46\,kg}}\par
+\vspace{0.5mm}
+\makebox[0.5\linewidth]{\body{cd_unc_s0}{No constraint}{77\,kg}}%
+\makebox[0.5\linewidth]{\body{cd_ff_s1}{Feasibility first}{safe, 41\,kg}}\par}
+\vspace{0.4mm}
+{\fontsize{10}{12.2}\selectfont\raggedright Without the safety constraint, co-design grows heavy bodies with thick shins (61--97\,kg).
 With it, the legs stay long but the shins, which carry most of the mass and touch the ground, get thinner (37--46\,kg).
 Ranking safe bodies first evolves small, slow bodies like the ball-shaped one.\par}}
+
+%% ------------------------------------------------------------------ bottom row
+\pblock{6}{174}{132}{108}{How co-design works}{%
+{\fontsize{6}{7.5}\selectfont  % the diagram was laid out at acmart's sizes: keep its proportions
+\renewcommand{\scriptsize}{\fontsize{6}{7.5}\selectfont}\renewcommand{\footnotesize}{\fontsize{7}{8.5}\selectfont}%
+\centering\resizebox{0.78\linewidth}{!}{\input{../paper/gecco_draft/figures/method_diagram.tex}}\par}  % 0.78: the row is 108 mm tall
+\vspace{1.2mm}
+{\fontsize{10}{12.2}\selectfont One controller sees each body's design and trains on 64 bodies at once on one GPU with MuJoCo Warp~[4], building on Schaff et~al.~[1].
+The budget enters twice ({\color{ACMRed}red}): a cost deducted from the training objective of the controller, and ranking bodies within the budget first~[3].\par}}
+
+\pblock{144}{174}{92}{108}{The algorithm}{%
+{\fontsize{9}{14}\selectfont\raggedright\setlength{\parskip}{0pt}  % the paper's Algorithm 1, word for word
+\begin{algorithmic}[1]
+\State $p^1, \dots, p^K \gets$ $K$ random families of body designs
+\State $\pi \gets$ new controller; \; $\lambda_k \gets$ small safety penalty for each family $k$
+\For{each iteration}
+  \State $B \gets$ bodies sampled from the families
+  \ForAll{bodies $b \in B$ \textbf{in parallel}}
+    \State run $\pi$ on $b$; record its speed, cost and arrivals
+  \EndFor
+  \State update $\pi$ on reward $-\,\lambda_k \cdot$ cost, $k$ = the body's family
+  \State rank $B$: feasible, then over budget, then not arriving
+  \ForAll{families $k$}
+    \If{cost of family $k$'s bodies $>$ budget}
+      \State raise $\lambda_k$
+    \Else
+      \State lower $\lambda_k$
+    \EndIf
+    \State move family $k$ towards its best-ranked bodies
+  \EndFor
+  \If{prune step}
+    \State remove the worse half of the families
+  \EndIf
+\EndFor
+\State \Return the mean of the last family, and $\pi$
+\end{algorithmic}\par}}
+
+%% The paper's own speed-vs-cost figure (Fig. 4), unchanged: its legend (7 pt in the paper) needs
+%% about this much plot to stay clear of the points.
+\pblock{242}{174}{172}{108}{Faster \emph{and} safer}{%
+% Trimmed of the figure's own white margin (about 4 mm a side), so it meets the block's edges.
+\sbox0{\includegraphics[height=89.5mm, trim=3.65mm 3.85mm 3.45mm 3.45mm, clip]{figures/speed_vs_cost.pdf}}%
+% The two numbers: two equal tiles, together as tall as the plot.
+\begin{minipage}[t]{\dimexpr\linewidth-\wd0-5mm\relax}\vspace{0pt}
+\renewcommand{\statnumfont}{\fontsize{34}{36}\selectfont}\renewcommand{\stattextfont}{\fontsize{10.5}{12.6}\selectfont}%
+\stat[height=\dimexpr(\ht0-3mm)/2\relax, valign=center, after skip=3mm]{35\%}{\textbf{faster} than the standard ant, with equal training}
+\stat[height=\dimexpr(\ht0-3mm)/2\relax, valign=center, after skip=0mm]{32\%}{\textbf{lower cost}, with equal training}
+\end{minipage}\hfill
+\begin{minipage}[t]{\wd0}\vspace{0pt}\usebox0\end{minipage}}
 
 %% ------------------------------------------------------------------ footer
 \begin{textblock}{408}(6,284.3)

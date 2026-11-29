@@ -203,3 +203,6 @@ renders/
 # embeds it never go into git: build locally (main.tex appends it when present).
 paper/gecco_draft/ai_declaration/
 paper/gecco_draft/main.pdf
+
+# The printed poster: its QR link holds a student number (poster/poster_print.tex)
+poster/poster_print.*
